@@ -1,12 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
   <title id="title">Tools for Enlightenment developer documentation</title>
   <desc id="description">Open-source TypeScript SDKs for regulated AI agents, local-first sync, and durable workflow execution.</desc>
   <rect width="1200" height="630" fill="#000000"/>
   <path d="M0 0h1200v8H0z" fill="#A0D2FA"/>
-  <image xlink:href="../logo/mark.svg" x="96" y="88" width="112" height="112"/>
-  <text x="96" y="300" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="700" letter-spacing="-2">Tools for Enlightenment</text>
-  <text x="96" y="372" fill="#A0D2FA" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="400">Developer documentation</text>
-  <text x="96" y="470" fill="#D4D4D4" font-family="Arial, Helvetica, sans-serif" font-size="24">Open-source TypeScript SDKs for regulated AI agents,</text>
-  <text x="96" y="508" fill="#D4D4D4" font-family="Arial, Helvetica, sans-serif" font-size="24">local-first sync, and durable workflow execution.</text>
-  <text x="96" y="568" fill="#737373" font-family="Arial, Helvetica, sans-serif" font-size="22">toolsforenlightenment.org/docs</text>
+  <image href="https://toolsforenlightenment.org/brand/tools-for-enlightenment-lockup-light.svg" x="96" y="88" width="760" height="79" preserveAspectRatio="xMinYMid meet"/>
+  <text x="96" y="286" fill="#A0D2FA" font-family="Geist, system-ui, sans-serif" font-size="38" font-weight="400">Developer documentation</text>
+  <text x="96" y="414" fill="#D4D4D4" font-family="Geist, system-ui, sans-serif" font-size="24">Open-source TypeScript SDKs for regulated AI agents,</text>
+  <text x="96" y="452" fill="#D4D4D4" font-family="Geist, system-ui, sans-serif" font-size="24">local-first sync, and durable workflow execution.</text>
+  <text x="96" y="538" fill="#737373" font-family="Geist, system-ui, sans-serif" font-size="22">toolsforenlightenment.org/docs</text>
 </svg>
