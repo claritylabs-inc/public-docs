@@ -2,6 +2,23 @@
   "$schema": "https://mintlify.com/docs.json",
   "name": "Tools for Enlightenment developer docs",
   "description": "Open-source TypeScript SDKs for regulated AI agents, local-first sync, and durable workflow execution.",
+  "seo": {
+    "metatags": {
+      "canonical": "https://toolsforenlightenment.org/docs",
+      "og:type": "website",
+      "og:site_name": "Tools for Enlightenment developer docs",
+      "og:image": "https://toolsforenlightenment.org/docs/images/tools-for-enlightenment-og.png",
+      "og:image:type": "image/png",
+      "og:image:width": "1200",
+      "og:image:height": "630",
+      "og:image:alt": "Tools for Enlightenment developer documentation",
+      "twitter:card": "summary_large_image",
+      "twitter:image": "https://toolsforenlightenment.org/docs/images/tools-for-enlightenment-og.png",
+      "twitter:image:width": "1200",
+      "twitter:image:height": "630",
+      "twitter:image:alt": "Tools for Enlightenment developer documentation"
+    }
+  },
   "theme": "luma",
   "colors": {
     "primary": "#000000",
