@@ -1,0 +1,85 @@
+---
+title: "Attribution and reporting"
+sidebarTitle: "Attribution & reporting"
+description: "How Spot handles applicant verification, coverage prefill, single-request session redemption, client privacy, and the immutable USD revenue-share ledger."
+---
+
+Spot separates partner attribution and revenue-share accounting from client insurance records. This page documents the full lifecycle after a customer clicks a hosted `sessionUrl`.
+
+## Session lifecycle and redemption
+
+When your backend calls `POST /api/embedded/v1/sessions`, Spot snapshots the offering (`offeringCode`, `offeringTitle`, `offeringDescription`, `lineOfBusinessCodes`) and your program's approved `revenueShareBps` onto the session record.
+
+A session moves through three states:
+
+| State | Meaning |
+|---|---|
+| `ready` | Issued and not yet redeemed or expired. |
+| `redeemed` | Claimed by an authenticated applicant on one draft application. |
+| `expired` | `expiresAt` passed before the session was redeemed. |
+
+### Applicant verification and coverage prefill
+
+1. **Direct hosted navigation**: Opening `sessionUrl` takes the customer to `https://app.spot.insure/signup?embeddedSession=<token>`. Creating a session never pre-creates an account, attaches a user to an existing company, or submits an application.
+2. **Account verification**: The applicant creates or signs in to their own Spot account and completes email verification before submitting their coverage request.
+3. **Single-request redemption**: Redemption binds the session to one draft request owned by the authenticated applicant:
+   - A redeemed session cannot be reassigned to another user or another application.
+   - An application cannot redeem more than one partner session.
+   - Re-opening the same `sessionUrl` as the same applicant resumes the linked draft.
+   - Paused programs, paused offerings, and expired unredeemed sessions cannot be redeemed.
+4. **Automatic coverage prefill**: If the applicant's draft has not been submitted and has no coverages entered yet, Spot maps the session's snapshotted `lineOfBusinessCodes` into Spot coverage lines and prefills the requested coverages in the intake form.
+
+## Client privacy boundary
+
+<Warning>
+  A partner's `externalCustomerRef` is an attribution key — never proof of account ownership and never a mechanism to access a client's Spot account.
+</Warning>
+
+- Partners never receive access to a customer's Spot account, personal or business contact details, application answers, uploaded documents, or policy files.
+- Session reports return only the partner's opaque `externalCustomerRef`, offering identifiers, timestamps, and redemption state (`ready`, `redeemed`, `expired`). Raw session tokens are never exposed in reporting reads.
+- Attribution follows the attributed request's current client company and resulting policy, preserving attribution and receipt history even if client or policy records are later merged.
+
+## Immutable USD revenue-share ledger
+
+When an attributed application results in a filed, real client policy and Spot receives net commission, Spot records an immutable entry in the program's USD ledger.
+
+### Accounting rules
+
+- **Received net commission only**: Ledger entries reflect actual received net commission against a filed policy resulting from an attributed request. Clicks, submitted applications, estimated quotes, signed authorizations, and gross premiums are not commission entries.
+- **Snapshotted rate in basis points**: Partner share is calculated from the `revenueShareBps` snapshotted when the session was created (an integer from `0` to `10000`, where `100` basis points equals `1%`):
+
+  ```text
+  partnerShareCents = Math.round((netCommissionCents * revenueShareBps) / 10000)
+  ```
+
+- **Integer USD cents**: All monetary values (`netCommissionCents` and `partnerShareCents`) are stored as integer USD cents (`currency: "USD"`).
+- **Append-only reversals**: Adjustments never mutate or delete prior ledger rows. Reversals append a new entry with `kind: "reversal"`, negated `netCommissionCents` and `partnerShareCents`, `reversesEntryId` pointing to the original `"commission"` entry, and a recorded reason. Each commission entry can be reversed at most once.
+- **Idempotent source references**: Every entry carries a program-unique `sourceReference` so accounting imports cannot create duplicate commission or reversal rows.
+
+### Ledger entry fields
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Unique ledger entry identifier. |
+| `sessionId` | `string` | Attributed session ID (matches `sessionId` returned by `POST /api/embedded/v1/sessions`). |
+| `sourceReference` | `string` | Program-unique external accounting reference. |
+| `kind` | `"commission" \| "reversal"` | Entry type. Reversals negate a prior commission entry. |
+| `currency` | `"USD"` | Fixed currency code (`USD`). |
+| `netCommissionCents` | `integer` | Received net commission in USD cents (negative for reversals). |
+| `revenueShareBps` | `integer` | Snapshotted revenue share rate in basis points (`0`–`10000`). |
+| `partnerShareCents` | `integer` | Partner's calculated share in USD cents (negative for reversals). |
+| `reversesEntryId` | `string \| undefined` | Original commission entry ID when `kind` is `"reversal"`. |
+| `createdAt` | `integer` | Entry creation timestamp in Unix epoch milliseconds. |
+
+<Note>
+  The partner HTTP API has no ledger-write or payout endpoints, and Spot does not store partner banking details or initiate automated payouts through this API. Ledger entries are reconciled under your partner agreement before separate settlement.
+</Note>
+
+## Inspecting activity in the Partner Portal
+
+Sign in to the [Partner Portal](https://embedded.spot.insure) as a member of your partner organization to inspect your program without writing custom reporting code:
+
+- **Programs and offerings**: View each program's `slug`, active/paused `status`, configured `revenueShareBps`, and approved offerings with their `lineOfBusinessCodes`.
+- **API credentials**: View active and revoked keys by `label`, `keyPrefix`, `createdAt`, and `revokedAt`. Partner organization admins can create, rotate, and revoke keys (up to 50 active keys per program).
+- **Sessions**: Browse paginated sessions (up to 100 per page) showing `id`, `externalCustomerRef`, `offeringCode`, `offeringTitle`, `createdAt`, `expiresAt`, `redeemedAt`, and `state`.
+- **Revenue-share ledger**: Browse paginated USD commission and reversal entries (up to 100 per page) linked to each `sessionId`.

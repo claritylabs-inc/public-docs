@@ -1,68 +1,66 @@
 ---
 title: "Developer documentation"
 sidebarTitle: "Overview"
-description: "Open-source TypeScript SDKs for regulated AI agents, local-first sync, and durable workflow execution. Available on npm and GitHub."
+description: "Spot Embedded Insurance API documentation and open-source TypeScript SDKs for local-first sync and durable workflow execution."
 ---
 
-Tools for Enlightenment publishes open-source TypeScript packages designed for developers building production AI agents and data-intensive applications. Each package ships with full TypeScript declarations and is available on npm under the `@claritylabs` scope.
+Build commercial insurance quote flows directly into your SaaS product with the **Spot Embedded Insurance API**, or use our open-source TypeScript packages published under the `@claritylabs` scope on npm.
+
+## Spot Embedded Insurance
+
+Offer approved commercial insurance coverage requests inside your product with a public catalog API, server-issued expiring sessions, an optional browser link SDK, and an immutable USD revenue-share ledger.
 
 <CardGroup cols={2}>
-  <Card title="CL SDK" icon="shield-check" href="/cl-sdk/index">
-    Insurance intelligence primitives — PDF extraction, citation-backed queries, PCE workflows, and composable agent prompts.
+  <Card title="Embedded Insurance overview" icon="shield-check" href="/embedded-insurance/index">
+    Understand the architecture, compliance boundaries, and hosted intake flow.
   </Card>
+  <Card title="Quickstart" icon="rocket" href="/embedded-insurance/quickstart">
+    Create an API key, fetch active offerings, issue a session, and mount the hosted link.
+  </Card>
+  <Card title="Sessions API" icon="server" href="/embedded-insurance/sessions-api">
+    Create expiring hosted application sessions from your backend with strict validation and idempotency.
+  </Card>
+  <Card title="Partner Portal" icon="external-link" href="https://embedded.spot.insure">
+    Manage program API keys, inspect attributed sessions, and review revenue-share ledger entries.
+  </Card>
+</CardGroup>
+
+## Open-source TypeScript SDKs
+
+Tools for Enlightenment publishes open-source TypeScript packages with full type declarations on npm under `@claritylabs`.
+
+<CardGroup cols={2}>
   <Card title="CL Sync" icon="refresh-cw" href="/cl-sync/index">
     Local-first browser sync with IndexedDB, optimistic mutations, React hooks, and a Convex adapter.
   </Card>
   <Card title="CL Pipelines" icon="workflow" href="/cl-pipelines/index">
     Durable execution primitives — crash-safe phase runners, LLM agent loops, and headless status UI.
   </Card>
-  <Card title="CL Router Policy" icon="route" href="/cl-router/index">
-    Model-routing vocabulary — task identifiers, reviewed default routes, challenger and fallback helpers, and a versioned price manifest.
-  </Card>
-</CardGroup>
-
-## Get Started
-
-<CardGroup cols={2}>
-  <Card title="CL SDK Quickstart" icon="rocket" href="/cl-sdk/quickstart">
-    Install `@claritylabs/cl-sdk` and run your first policy extraction in minutes.
-  </Card>
-  <Card title="CL Sync Quickstart" icon="bolt" href="/cl-sync/quickstart">
-    Add local-first sync to your React app with a few lines of code.
+  <Card title="CL Sync Quickstart" icon="play" href="/cl-sync/quickstart">
+    Add local-first sync to your React app in five steps.
   </Card>
   <Card title="CL Pipelines Quickstart" icon="play" href="/cl-pipelines/quickstart">
-    Build your first durable multi-phase pipeline with crash-safe checkpoints.
-  </Card>
-  <Card title="GitHub" icon="external-link" href="https://github.com/claritylabs-inc">
-    Browse source code, open issues, and contribute on GitHub.
+    Build a durable multi-phase pipeline with crash-safe checkpoints.
   </Card>
 </CardGroup>
 
-## Installation
-
-All packages are published to npm under the `@claritylabs` scope.
+## SDK installation
 
 <CodeGroup>
 ```bash npm
-npm install @claritylabs/cl-sdk pdf-lib zod
 npm install @claritylabs/cl-sync
 npm install @claritylabs/cl-pipelines zod
-npm install @claritylabs/cl-router-policy
 ```
 ```bash yarn
-yarn add @claritylabs/cl-sdk pdf-lib zod
 yarn add @claritylabs/cl-sync
 yarn add @claritylabs/cl-pipelines zod
-yarn add @claritylabs/cl-router-policy
 ```
 ```bash pnpm
-pnpm add @claritylabs/cl-sdk pdf-lib zod
 pnpm add @claritylabs/cl-sync
 pnpm add @claritylabs/cl-pipelines zod
-pnpm add @claritylabs/cl-router-policy
 ```
 </CodeGroup>
 
 ## License
 
-All of these SDKs are released under the [Apache 2.0 license](https://github.com/claritylabs-inc/cl-sdk/blob/main/LICENSE).
+Our open-source TypeScript SDKs are released under the [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0). Source repositories are available on [GitHub](https://github.com/claritylabs-inc).

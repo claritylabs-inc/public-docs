@@ -1,0 +1,177 @@
+---
+title: "Browser Link SDK"
+sidebarTitle: "Browser Link SDK"
+description: "Render a validated, unstyled Spot hosted application link in your frontend with https://app.spot.insure/embedded-insurance.js."
+---
+
+Spot provides an optional, zero-dependency browser script for mounting the hosted intake link returned by your backend:
+
+```html
+<script src="https://app.spot.insure/embedded-insurance.js"></script>
+```
+
+The script exposes a frozen global object, `window.SpotInsurance`, with a single method: `SpotInsurance.mount(target, options)`.
+
+<Info>
+  Using the SDK is optional. You can also render your own `<a>` element with `href={sessionUrl}` and `referrerPolicy="no-referrer"`. The SDK adds strict URL validation so client code cannot accidentally mount arbitrary or untrusted URLs.
+</Info>
+
+## What the SDK does and does not do
+
+- **Validates `sessionUrl`**: Rejects any URL that is not a structurally valid Spot embedded session link before creating a DOM node.
+- **Renders an unstyled link**: Appends `<a class="spot-insurance-link">` to your mount container without replacing existing content or injecting stylesheets. Your own design system controls its appearance.
+- **Protects referrer and navigation context**: Sets `referrerPolicy="no-referrer"` and navigates in the same tab. There is no full intake iframe.
+- **Zero network or credential access**: Collects no form fields, calls no APIs, and never receives an API key.
+
+## `SpotInsurance.mount(target, options)`
+
+```typescript
+interface MountOptions {
+  sessionUrl: string;
+  label?: string;
+}
+
+interface MountedLink {
+  element: HTMLAnchorElement;
+  destroy: () => void;
+}
+
+declare const SpotInsurance: Readonly<{
+  mount(target: string | Element, options: MountOptions): MountedLink;
+}>;
+```
+
+### Parameters
+
+<ParamField body="target" type="string | Element" required>
+  A CSS selector string (resolved with `document.querySelector`) or an existing DOM `Element` to append the anchor into.
+
+  Throws `Error("A mount element is required.")` if the selector matches nothing or `target` is not an `Element`.
+</ParamField>
+
+<ParamField body="options.sessionUrl" type="string" required>
+  The `sessionUrl` string returned by your backend from `POST /api/embedded/v1/sessions`.
+
+  Throws `Error("A sessionUrl is required.")` if missing or not a string, and throws `Error("Use a valid Spot embedded insurance session URL.")` if URL validation fails.
+</ParamField>
+
+<ParamField body="options.label" type="string" default="Request insurance quotes">
+  Visible link text. Trimmed, assigned via `textContent` (never `innerHTML`), and truncated to **120 characters**. Falls back to `"Request insurance quotes"` if omitted or blank.
+</ParamField>
+
+### Return value
+
+`mount()` returns `{ element, destroy }`:
+
+- `element`: The created `HTMLAnchorElement` (already appended to `target` with class `spot-insurance-link` and `referrerPolicy = "no-referrer"`). Add your own CSS classes or attributes directly to `element`.
+- `destroy()`: Removes the mounted `<a>` element from the DOM (`element.remove()`). Call `destroy()` during component unmount or before remounting a refreshed `sessionUrl`.
+
+## Usage examples
+
+### Plain HTML
+
+```html
+<div id="insurance-cta"></div>
+<script src="https://app.spot.insure/embedded-insurance.js"></script>
+<script>
+  async function mountInsuranceLink() {
+    // Request a fresh sessionUrl from your authenticated backend.
+    const res = await fetch("/api/insurance/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ offeringCode: "general-liability" }),
+    });
+    const { sessionUrl } = await res.json();
+
+    const mounted = SpotInsurance.mount("#insurance-cta", {
+      sessionUrl,
+      label: "Request insurance quotes",
+    });
+
+    mounted.element.classList.add("your-button-class");
+  }
+
+  mountInsuranceLink();
+</script>
+```
+
+### React
+
+```tsx
+import { useEffect, useRef } from "react";
+
+declare global {
+  interface Window {
+    SpotInsurance?: {
+      mount: (
+        target: string | Element,
+        options: { sessionUrl: string; label?: string },
+      ) => { element: HTMLAnchorElement; destroy: () => void };
+    };
+  }
+}
+
+export function EmbeddedInsuranceLink({
+  sessionUrl,
+  label = "Request insurance quotes",
+}: {
+  sessionUrl: string;
+  label?: string;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !window.SpotInsurance) return;
+
+    const mounted = window.SpotInsurance.mount(container, { sessionUrl, label });
+    mounted.element.classList.add("inline-flex", "items-center", "rounded-md", "px-4", "py-2");
+
+    return () => {
+      mounted.destroy();
+    };
+  }, [sessionUrl, label]);
+
+  return <div ref={containerRef} />;
+}
+```
+
+## Styling `.spot-insurance-link`
+
+Because the SDK appends a plain `<a>` element with the `spot-insurance-link` class and zero inline styles, you can style it globally in CSS or attach utility classes on `mounted.element`:
+
+```css
+.spot-insurance-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background-color: #111827;
+  color: #ffffff;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.spot-insurance-link:hover {
+  background-color: #1f2937;
+}
+```
+
+## URL validation rules
+
+Before creating the link, `SpotInsurance.mount()` parses `sessionUrl` with `new URL(value)` and enforces every rule below:
+
+| Check | Requirement |
+|---|---|
+| Absolute URL | Must parse as an absolute URL (relative paths are rejected). |
+| Production origin | Exact origin `https://app.spot.insure`. |
+| Local development origin | `http://localhost` or `http://127.0.0.1` (any port) is allowed **only** when `window.location.hostname` is also `localhost` or `127.0.0.1`. |
+| Path | Exact pathname `/signup`. |
+| Query string | Exactly one query parameter: `embeddedSession`, matching `^[A-Za-z0-9_-]{32,256}$`. Extra query parameters (such as redirect params) are rejected. |
+| Credentials and fragments | Must not contain a URL `username`, `password`, or `#hash` fragment. |
+| Executable schemes | `javascript:`, `data:`, and non-allowlisted origins are rejected. |
+
+<Note>
+  If you set a Content Security Policy (`CSP`), allow `script-src https://app.spot.insure` when loading `/embedded-insurance.js`. Because the SDK navigates with a standard anchor and uses no iframe, no `frame-src` or `connect-src` entry is required for the SDK itself.
+</Note>

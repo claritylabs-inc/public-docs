@@ -1,33 +1,36 @@
-> **First-time setup**: Customize this file for your project. Prompt the user to customize this file for their project.
-> For Mintlify product knowledge (components, configuration, writing standards),
-> install the Mintlify skill: `npx skills add https://mintlify.com/docs`
-
 # Documentation project instructions
 
 ## About this project
 
-- This is a documentation site built on [Mintlify](https://mintlify.com)
-- Pages are MDX files with YAML frontmatter
-- Configuration lives in `docs.json`
-- Use the Mintlify MCP server, `https://mcp.mintlify.com`, to edit content and settings via MCP
-- Use the Mintlify docs MCP server, `https://www.mintlify.com/docs/mcp`, to query information about using Mintlify via MCP
+- This is the public developer documentation site for Tools for Enlightenment and Spot, built on [Mintlify](https://mintlify.com) and served at `https://toolsforenlightenment.org/docs` and `https://spot.insure/docs`.
+- Pages are MDX files with YAML frontmatter (`title`, `description`, and optional `sidebarTitle`).
+- Site navigation, branding, and metadata live in `docs.json`.
+- Active top-level documentation sections:
+  - `embedded-insurance/` — Spot Embedded Insurance public HTTP API, browser link SDK, attribution/reporting, and `openapi.yaml`
+  - `cl-sync/` — `@claritylabs/cl-sync`
+  - `cl-pipelines/` — `@claritylabs/cl-pipelines`
 
 ## Terminology
 
-{/* Add product-specific terms and preferred usage */}
-{/* Example: Use "workspace" not "project", "member" not "user" */}
+- Use **Partner Portal** for `https://embedded.spot.insure`.
+- Use **offering** (not "quote" or "policy") for items returned by the Embedded Insurance Catalog API — offerings represent coverage quote requests, never bound policies or carrier pricing.
+- Use **session** and **`sessionUrl`** for the short-lived hosted intake link issued by `POST /api/embedded/v1/sessions`.
+- Use **revenue share** (in basis points, `revenueShareBps`, and USD integer cents) for partner ledger accounting.
 
 ## Style preferences
 
-{/* Add any project-specific style rules below */}
-
-- Use active voice and second person ("you")
-- Keep sentences concise — one idea per sentence
-- Use sentence case for headings
-- Bold for UI elements: Click **Settings**
-- Code formatting for file names, commands, paths, and code references
+- Use active voice and second person ("you").
+- Keep sentences concise — one idea per sentence.
+- Use sentence case for headings and code block titles.
+- Avoid marketing language, filler phrases, and editorializing ("simply", "just", "easily", "seamless", "powerful").
+- Bold UI elements: Click **Create key**.
+- Format file names, HTTP headers, endpoints, commands, and code symbols in backticks.
+- Use root-relative paths without `.mdx` extensions for internal links (for example, `/embedded-insurance/sessions-api`).
+- Specify language tags on all fenced code blocks.
 
 ## Content boundaries
 
-{/* Define what should and shouldn't be documented */}
-{/* Example: Don't document internal admin features */}
+- Do not document deprecated or private packages.
+- Do not document internal Spot operator-only mutations, admin tooling, or private backend internals.
+- Keep Embedded Insurance API documentation strictly grounded in Spot's public HTTP API (`app/api/embedded/v1/`), browser SDK (`public/embedded-insurance.js`), and partner-visible reporting behavior.
+- Keep `embedded-insurance/openapi.yaml` in sync with `embedded-insurance/catalog-api.mdx` and `embedded-insurance/sessions-api.mdx`.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "name": "Tools for Enlightenment developer docs",
-  "description": "Open-source TypeScript SDKs for regulated AI agents, local-first sync, and durable workflow execution.",
+  "description": "Spot Embedded Insurance API and open-source TypeScript SDKs for local-first sync and durable workflow execution.",
   "seo": {
     "metatags": {
       "canonical": "https://toolsforenlightenment.org/docs",
@@ -62,6 +62,14 @@
   "navbar": {
     "links": [
       {
+        "href": "https://embedded.spot.insure",
+        "label": "Partner Portal"
+      },
+      {
+        "href": "https://spot.insure",
+        "label": "Spot"
+      },
+      {
         "href": "https://toolsforenlightenment.org",
         "label": "Tools for Enlightenment"
       }
@@ -75,57 +83,28 @@
   "navigation": {
     "tabs": [
       {
-        "tab": "CL SDK",
+        "tab": "Embedded Insurance",
         "groups": [
           {
             "group": "Get Started",
             "pages": [
-              "cl-sdk/index",
-              "cl-sdk/quickstart",
-              "cl-sdk/architecture",
-              "cl-sdk/models"
+              "embedded-insurance/index",
+              "embedded-insurance/quickstart",
+              "embedded-insurance/authentication"
             ]
           },
           {
-            "group": "Extraction",
+            "group": "API Reference",
             "pages": [
-              "cl-sdk/extraction/pipeline",
-              "cl-sdk/extraction/classification",
-              "cl-sdk/extraction/form-inventory",
-              "cl-sdk/extraction/applying-results"
+              "embedded-insurance/catalog-api",
+              "embedded-insurance/sessions-api"
             ]
           },
           {
-            "group": "Query Agent",
-            "pages": ["cl-sdk/query/pipeline", "cl-sdk/query/citations"]
-          },
-          {
-            "group": "Workflows",
+            "group": "SDK & Reporting",
             "pages": [
-              "cl-sdk/pce/overview",
-              "cl-sdk/pce/workflow",
-              "cl-sdk/pce/submission-packet",
-              "cl-sdk/application/overview",
-              "cl-sdk/case/overview"
-            ]
-          },
-          {
-            "group": "Foundation",
-            "pages": [
-              "cl-sdk/source-grounding/overview",
-              "cl-sdk/source-grounding/source-spans",
-              "cl-sdk/source-grounding/retrieval",
-              "cl-sdk/storage/overview",
-              "cl-sdk/agent/system-prompt",
-              "cl-sdk/agent/tools"
-            ]
-          },
-          {
-            "group": "Reference",
-            "pages": [
-              "cl-sdk/reference/api",
-              "cl-sdk/reference/types",
-              "cl-sdk/reference/policy-taxonomy"
+              "embedded-insurance/link-sdk",
+              "embedded-insurance/attribution-and-reporting"
             ]
           }
         ]
@@ -192,23 +171,6 @@
           {
             "group": "Reference",
             "pages": ["cl-pipelines/reference"]
-          }
-        ]
-      },
-      {
-        "tab": "CL Router Policy",
-        "groups": [
-          {
-            "group": "Get Started",
-            "pages": ["cl-router/index"]
-          },
-          {
-            "group": "Routing",
-            "pages": [
-              "cl-router/tasks-and-routes",
-              "cl-router/routing-safety",
-              "cl-router/capabilities-and-prices"
-            ]
           }
         ]
       }

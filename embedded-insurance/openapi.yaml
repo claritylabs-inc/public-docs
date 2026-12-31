@@ -1,0 +1,480 @@
+openapi: 3.1.0
+info:
+  title: Spot Embedded Insurance API
+  version: 1.0.0
+  description: >
+    Public HTTP API for Spot Embedded Insurance partners. Fetch active coverage
+    offerings from the public catalog and create short-lived hosted intake
+    sessions from your authenticated backend.
+  contact:
+    name: Spot Partner Portal
+    url: https://embedded.spot.insure
+servers:
+  - url: https://app.spot.insure
+    description: Production Spot API
+tags:
+  - name: Catalog
+    description: Public coverage offering catalog (CORS-enabled, no authentication required).
+  - name: Sessions
+    description: Server-to-server session issuance (requires Bearer API key, no browser CORS).
+paths:
+  /api/embedded/v1/programs/{slug}/offers:
+    get:
+      operationId: getProgramOffers
+      summary: List active offerings for a program
+      description: >
+        Returns public metadata and active coverage offerings for an active
+        embedded insurance program. Offerings represent coverage quote requests,
+        not priced quotes or insurer commitments. Allows cross-origin browser
+        GET requests with `Access-Control-Allow-Origin: *` and sets
+        `Cache-Control: no-store`.
+      tags:
+        - Catalog
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Program slug (1-64 lowercase letters, digits, or hyphens, starting with a letter or digit).
+          schema:
+            type: string
+            pattern: "^[a-z0-9][a-z0-9-]{0,63}$"
+          example: example-saas
+      responses:
+        "200":
+          description: Active program metadata and active offerings.
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+                const: "*"
+            Access-Control-Allow-Methods:
+              schema:
+                type: string
+                const: "GET, OPTIONS"
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            X-Robots-Tag:
+              schema:
+                type: string
+                const: noindex
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogResponse"
+              example:
+                program:
+                  id: k5729x8f4m1v0a9p3q6r8s2t4u
+                  slug: example-saas
+                  name: Example SaaS
+                offerings:
+                  - id: k9741b2c8d3e5f6g7h8j9k0m1n
+                    code: general-liability
+                    title: General liability
+                    description: Request general liability insurance quotes.
+                    lineOfBusinessCodes:
+                      - CGL
+        "400":
+          description: Program slug failed format validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: invalid_program
+                  message: Use a valid program slug.
+        "404":
+          description: Program does not exist or is paused.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: not_found
+                  message: This insurance program is unavailable.
+        "503":
+          description: Catalog backend or configuration is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: unavailable
+                  message: The insurance catalog is temporarily unavailable.
+    options:
+      operationId: optionsProgramOffers
+      summary: CORS preflight for the public catalog endpoint
+      tags:
+        - Catalog
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-z0-9][a-z0-9-]{0,63}$"
+      responses:
+        "204":
+          description: Empty preflight response with CORS and no-store headers.
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+                const: "*"
+            Access-Control-Allow-Methods:
+              schema:
+                type: string
+                const: "GET, OPTIONS"
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            X-Robots-Tag:
+              schema:
+                type: string
+                const: noindex
+  /api/embedded/v1/sessions:
+    post:
+      operationId: createEmbeddedSession
+      summary: Create an expiring hosted intake session
+      description: >
+        Server-to-server endpoint that creates an expiring hosted application
+        session for an authenticated partner customer. Maximum JSON body size is
+        8,192 bytes and no unknown fields are accepted. Deliberately returns no
+        CORS headers.
+      tags:
+        - Sessions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: >
+            Program-scoped idempotency key (1-128 ASCII letters, digits, dots,
+            underscores, colons, or hyphens, starting with a letter or digit).
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+          example: customer-482-request-1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+            examples:
+              byOfferingCode:
+                summary: Select offering by code
+                value:
+                  externalCustomerRef: customer-482
+                  offeringCode: general-liability
+                  expiresInMinutes: 60
+              byOfferingId:
+                summary: Select offering by catalog ID
+                value:
+                  externalCustomerRef: customer-482
+                  offeringId: k9741b2c8d3e5f6g7h8j9k0m1n
+                  expiresInMinutes: 60
+      responses:
+        "201":
+          description: Session created (or returned for a valid idempotent retry before expiry).
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            X-Robots-Tag:
+              schema:
+                type: string
+                const: noindex
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateSessionResponse"
+              example:
+                sessionId: j9712a3b4c5d6e7f8g9h0j1k2m
+                sessionUrl: https://app.spot.insure/signup?embeddedSession=9f8e7d6c5b4a32109f8e7d6c5b4a32109f8e7d6c5b4a32109f8e7d6c5b4a3210
+                expiresAt: 1798588800000
+        "400":
+          description: Invalid Idempotency-Key, malformed JSON, invalid fields, or extra properties.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidRequest:
+                  value:
+                    error:
+                      code: invalid_request
+                      message: Send externalCustomerRef, exactly one of offeringCode or offeringId, and optionally expiresInMinutes (5–1440). No other fields are accepted.
+                invalidIdempotencyKey:
+                  value:
+                    error:
+                      code: invalid_idempotency_key
+                      message: Idempotency-Key must be 1–128 letters, digits, dots, underscores, colons or hyphens, beginning with a letter or digit.
+                invalidJson:
+                  value:
+                    error:
+                      code: invalid_json
+                      message: Send a valid JSON object.
+        "401":
+          description: Missing, malformed, invalid, or revoked Bearer API key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: unauthorized
+                  message: The API key is invalid or revoked.
+        "403":
+          description: Program or offering is paused.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: inactive
+                  message: This insurance program or offering is not active.
+        "404":
+          description: Offering does not exist in this program.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: not_found
+                  message: The requested insurance offering is unavailable.
+        "409":
+          description: Idempotency-Key was already used with different session parameters.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: idempotency_conflict
+                  message: This Idempotency-Key was already used for another request.
+        "410":
+          description: Existing session for this Idempotency-Key has expired.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: expired
+                  message: This session has expired. Create a new session with a new Idempotency-Key.
+        "413":
+          description: Request body exceeds 8,192 bytes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: body_too_large
+                  message: The session request must be at most 8192 bytes.
+        "415":
+          description: Content-Type is not application/json.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: unsupported_media_type
+                  message: Send the session request as application/json.
+        "503":
+          description: Backend or configuration is temporarily unavailable; retry with the same Idempotency-Key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: unavailable
+                  message: Insurance sessions are temporarily unavailable. Retry with the same Idempotency-Key.
+    options:
+      operationId: optionsEmbeddedSessions
+      summary: Browser preflight is intentionally disallowed
+      description: >
+        The sessions endpoint requires a server-side API key and deliberately
+        grants no browser CORS permission.
+      tags:
+        - Sessions
+      security: []
+      responses:
+        "405":
+          description: Method not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: method_not_allowed
+                  message: Create sessions from your server using POST.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Server-side program API key (`ei_<64 lowercase hex characters>`) created
+        in the Partner Portal at https://embedded.spot.insure.
+  schemas:
+    ProgramSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - slug
+        - name
+      properties:
+        id:
+          type: string
+          description: Unique Spot program identifier.
+        slug:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,63}$"
+          description: Program URL slug.
+        name:
+          type: string
+          maxLength: 120
+          description: Program display name.
+    PublicOffering:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - title
+        - description
+        - lineOfBusinessCodes
+      properties:
+        id:
+          type: string
+          description: Unique Spot offering identifier.
+        code:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,63}$"
+          description: Program-unique offering code.
+        title:
+          type: string
+          maxLength: 120
+          description: Short offering title.
+        description:
+          type: string
+          maxLength: 2000
+          description: Coverage request description.
+        lineOfBusinessCodes:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+          description: Approved commercial coverage line-of-business codes.
+    CatalogResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - program
+        - offerings
+      properties:
+        program:
+          $ref: "#/components/schemas/ProgramSummary"
+        offerings:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicOffering"
+    CreateSessionRequest:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - externalCustomerRef
+            - offeringCode
+          properties:
+            externalCustomerRef:
+              type: string
+              pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+              description: Opaque partner customer identifier (never personal information).
+            offeringCode:
+              type: string
+              pattern: "^[a-z0-9][a-z0-9-]{0,63}$"
+              description: Approved offering code from the program catalog.
+            expiresInMinutes:
+              type: integer
+              minimum: 5
+              maximum: 1440
+              default: 60
+              description: Session lifetime in whole minutes (5-1440, default 60).
+        - type: object
+          additionalProperties: false
+          required:
+            - externalCustomerRef
+            - offeringId
+          properties:
+            externalCustomerRef:
+              type: string
+              pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+              description: Opaque partner customer identifier (never personal information).
+            offeringId:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Approved offering ID from the program catalog.
+            expiresInMinutes:
+              type: integer
+              minimum: 5
+              maximum: 1440
+              default: 60
+              description: Session lifetime in whole minutes (5-1440, default 60).
+    CreateSessionResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - sessionId
+        - sessionUrl
+        - expiresAt
+      properties:
+        sessionId:
+          type: string
+          description: Unique Spot session identifier.
+        sessionUrl:
+          type: string
+          format: uri
+          description: Hosted application URL (`https://app.spot.insure/signup?embeddedSession=<token>`).
+        expiresAt:
+          type: integer
+          format: int64
+          description: Expiration timestamp in Unix epoch milliseconds.
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              description: Machine-readable error code.
+            message:
+              type: string
+              description: Fixed public error message.
