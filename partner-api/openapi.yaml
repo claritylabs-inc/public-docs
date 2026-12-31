@@ -1,0 +1,1502 @@
+openapi: 3.1.0
+info:
+  title: Spot Partner API
+  version: 1.0.0
+  description: >
+    Public HTTP API for Spot insurance brokerages, wholesalers, MGAs, and
+    carriers. Inspect firm appetite, list quote requests, read full submission
+    packets, download released files, exchange messages, update status, upload
+    quote PDFs, and manage Standard Webhooks endpoints.
+  contact:
+    name: Spot Partner Portal
+    url: https://partner.spot.insure/broker/developers
+servers:
+  - url: https://partner.spot.insure
+    description: Production Spot Partner API
+security:
+  - bearerAuth: []
+tags:
+  - name: Firm
+    description: Brokerage profile, terms status, and submission appetite.
+  - name: Requests
+    description: Quote requests, submission packets, released files, messages, status responses, and quote PDF uploads.
+  - name: Webhooks
+    description: Standard Webhooks endpoint management, synthetic test events, and delivery logs.
+paths:
+  /api/partner/v1/firm:
+    get:
+      operationId: getPartnerFirm
+      summary: Get brokerage profile and appetite
+      description: >
+        Returns the authenticated brokerage's profile, accepted broker terms
+        status, submission appetite, and active portal team. Allowed before
+        accepting broker terms. Requires `read` scope.
+      tags:
+        - Firm
+      responses:
+        "200":
+          description: Brokerage profile and appetite.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerFirm"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/firm/appetite:
+    patch:
+      operationId: updatePartnerAppetite
+      summary: Update brokerage submission appetite
+      description: >
+        Updates writing states, countries, lines of business, submission
+        preferences, or preferred outreach method. At least one field must be
+        supplied; omitted fields remain unchanged. Requires `write` scope.
+      tags:
+        - Firm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAppetiteRequest"
+      responses:
+        "200":
+          description: Updated brokerage profile and appetite.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerFirm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/InsufficientScope"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/requests:
+    get:
+      operationId: listPartnerRequests
+      summary: List quote requests sent to your brokerage
+      description: >
+        Lists quote requests sorted newest first by `sentAt`. Allowed before
+        accepting broker terms and returns `hasAcceptedTerms`. Requires `read`
+        scope.
+      tags:
+        - Requests
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: >
+            Optional outreach status filter (`observed`, `request_sent`,
+            `can_handle`, `cannot_handle`, `quote_received`, `quote_accepted`,
+            `quote_rejected`, or aliases `working`, `declined`).
+          schema:
+            type: string
+            enum:
+              - observed
+              - request_sent
+              - can_handle
+              - cannot_handle
+              - quote_received
+              - quote_accepted
+              - quote_rejected
+              - working
+              - declined
+        - name: includeClosed
+          in: query
+          required: false
+          description: Include completed or cancelled requests (`true`/`1` or `false`/`0`, default `false`).
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          required: false
+          description: Maximum requests to return (1–100, default 50).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: List of brokerage quote requests.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListRequestsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/requests/{outreachId}:
+    get:
+      operationId: getPartnerRequest
+      summary: Get full submission packet
+      description: >
+        Fetches the full submission packet for an outreach ID and records a
+        packet view. Requires `read` scope and accepted broker terms.
+      tags:
+        - Requests
+      parameters:
+        - $ref: "#/components/parameters/OutreachId"
+      responses:
+        "200":
+          description: Full submission packet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerRequestDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TermsRequired"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/requests/{outreachId}/files/{fileItemId}:
+    get:
+      operationId: getPartnerFile
+      summary: Get download URL or stream a released packet file
+      description: >
+        Returns a 5-minute signed download URL as JSON by default, or streams
+        the file directly as an attachment when `download=1` (or
+        `download=true`). Requires `read` scope, accepted broker terms, and an
+        open request.
+      tags:
+        - Requests
+      parameters:
+        - $ref: "#/components/parameters/OutreachId"
+        - name: fileItemId
+          in: path
+          required: true
+          description: Released packet file item ID from `GET /requests/{outreachId}`.
+          schema:
+            type: string
+        - name: download
+          in: query
+          required: false
+          description: "Pass `1` or `true` to stream the file bytes directly with `Content-Disposition: attachment`."
+          schema:
+            type: string
+            enum:
+              - "1"
+              - "true"
+      responses:
+        "200":
+          description: Signed file download URL JSON or direct binary file stream.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileDownloadResponse"
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TermsRequired"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/ClosedOrConflict"
+        "502":
+          description: Upstream file stream unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/requests/{outreachId}/messages:
+    get:
+      operationId: listPartnerMessages
+      summary: List conversation messages for a request
+      description: >
+        Returns the chronological Spot-to-broker message thread (up to 100 latest
+        messages) with client contact details redacted. Requires `read` scope
+        and accepted broker terms.
+      tags:
+        - Requests
+      parameters:
+        - $ref: "#/components/parameters/OutreachId"
+      responses:
+        "200":
+          description: Conversation messages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListMessagesResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TermsRequired"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: sendPartnerMessage
+      summary: Send a message to Spot on a request
+      description: >
+        Posts a plain-text message or underwriting question to Spot on an open
+        outreach. Requires `write` scope and accepted broker terms.
+      tags:
+        - Requests
+      parameters:
+        - $ref: "#/components/parameters/OutreachId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageRequest"
+      responses:
+        "201":
+          description: Message posted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendMessageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenScopeOrTerms"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/ClosedOrConflict"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/requests/{outreachId}/respond:
+    post:
+      operationId: respondToPartnerRequest
+      summary: Update brokerage status on a request
+      description: >
+        Updates your brokerage's working status (`working`, `declined`, or
+        `blocked`) with an optional reason on an open outreach. Requires `write`
+        scope and accepted broker terms.
+      tags:
+        - Requests
+      parameters:
+        - $ref: "#/components/parameters/OutreachId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RespondRequest"
+      responses:
+        "200":
+          description: Status updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespondResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenScopeOrTerms"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/ClosedOrConflict"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/requests/{outreachId}/quotes:
+    post:
+      operationId: submitPartnerQuote
+      summary: Upload a quote PDF
+      description: >
+        Files a quote PDF (max 20 MB, valid `%PDF-` header) onto an open
+        outreach as a broker proposal, with an optional accompanying note.
+        Accepts both `multipart/form-data` and `application/json` (base64).
+        Requires `write` scope and accepted broker terms.
+      tags:
+        - Requests
+      parameters:
+        - $ref: "#/components/parameters/OutreachId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Quote PDF file (max 20 MB, valid `%PDF-` header).
+                note:
+                  type: string
+                  maxLength: 5000
+                  description: Optional plain-text note accompanying the quote.
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitQuoteJsonRequest"
+      responses:
+        "201":
+          description: Quote PDF filed as a proposal.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmitQuoteResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenScopeOrTerms"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/ClosedOrConflict"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/webhooks:
+    get:
+      operationId: listPartnerWebhooks
+      summary: List configured webhook endpoints
+      description: >
+        Lists active and paused webhook endpoints for your brokerage along with
+        the supported event catalog. Signing secrets are never returned after
+        creation. Requires `read` scope.
+      tags:
+        - Webhooks
+      responses:
+        "200":
+          description: Webhook endpoints and event catalog.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListWebhooksResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createPartnerWebhook
+      summary: Create a webhook endpoint
+      description: >
+        Registers a public HTTPS webhook endpoint (up to 20 active endpoints per
+        brokerage) and returns its `whsec_...` Standard Webhooks signing secret
+        once. Requires `write` scope.
+      tags:
+        - Webhooks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWebhookRequest"
+      responses:
+        "201":
+          description: Webhook endpoint created with one-time signing secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedWebhookResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/InsufficientScope"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/webhooks/{webhookId}:
+    patch:
+      operationId: updatePartnerWebhook
+      summary: Update a webhook endpoint
+      description: >
+        Updates a webhook endpoint's URL, description, subscribed events, or
+        active/paused status. At least one field must be provided. Requires
+        `write` scope.
+      tags:
+        - Webhooks
+      parameters:
+        - $ref: "#/components/parameters/WebhookId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWebhookRequest"
+      responses:
+        "200":
+          description: Updated webhook endpoint.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookEndpoint"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/InsufficientScope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      operationId: deletePartnerWebhook
+      summary: Delete a webhook endpoint
+      description: >
+        Soft-deletes a webhook endpoint and stops future deliveries. Requires
+        `write` scope.
+      tags:
+        - Webhooks
+      parameters:
+        - $ref: "#/components/parameters/WebhookId"
+      responses:
+        "200":
+          description: Webhook endpoint deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteWebhookResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/InsufficientScope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/webhooks/{webhookId}/test:
+    post:
+      operationId: testPartnerWebhook
+      summary: Send a test webhook event
+      description: >
+        Queues a signed `webhook.test` delivery to the specified webhook
+        endpoint. Requires `write` scope.
+      tags:
+        - Webhooks
+      parameters:
+        - $ref: "#/components/parameters/WebhookId"
+      responses:
+        "202":
+          description: Test delivery queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestWebhookResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/InsufficientScope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/partner/v1/webhooks/{webhookId}/deliveries:
+    get:
+      operationId: listPartnerWebhookDeliveries
+      summary: List recent deliveries for a webhook endpoint
+      description: >
+        Returns recent delivery attempts for a webhook endpoint, newest first.
+        Requires `read` scope.
+      tags:
+        - Webhooks
+      parameters:
+        - $ref: "#/components/parameters/WebhookId"
+        - name: limit
+          in: query
+          required: false
+          description: Maximum delivery rows to return (1–50, default 50).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 50
+      responses:
+        "200":
+          description: Recent webhook delivery attempts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListWebhookDeliveriesResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Brokerage Partner API key (`brk_<64 lowercase hex characters>`) created
+        in https://partner.spot.insure/broker/developers.
+
+  parameters:
+    OutreachId:
+      name: outreachId
+      in: path
+      required: true
+      description: Outreach identifier for a quote request sent to your brokerage.
+      schema:
+        type: string
+    WebhookId:
+      name: webhookId
+      in: path
+      required: true
+      description: Webhook endpoint identifier.
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: Malformed JSON or invalid request fields/parameters.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Missing, invalid, or revoked Bearer API key.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InsufficientScope:
+      description: API key does not have the required `write` scope.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    TermsRequired:
+      description: Brokerage must accept Spot's broker terms before accessing submission details.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ForbiddenScopeOrTerms:
+      description: Insufficient API key scope (`insufficient_scope`) or unaccepted broker terms (`terms_required`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Requested resource was not found or belongs to another brokerage.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ClosedOrConflict:
+      description: Quote request is closed (`closed`) or conflicts with current state (`conflict`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    BodyTooLarge:
+      description: Request body or uploaded quote PDF exceeds size limit.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    UnsupportedMediaType:
+      description: Unsupported `Content-Type` header.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unavailable:
+      description: Partner API backend temporarily unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    PartnerAppetite:
+      type: object
+      additionalProperties: false
+      required:
+        - writingStates
+        - writingCountries
+        - nationwideCountries
+        - excludedStates
+        - lineOfBusinessCodes
+        - submissionPreferences
+        - preferredOutreachMethod
+      properties:
+        writingStates:
+          type: array
+          items:
+            type: string
+        writingCountries:
+          type: array
+          items:
+            type: string
+        nationwideCountries:
+          type: array
+          items:
+            type: string
+        excludedStates:
+          type: array
+          items:
+            type: string
+        lineOfBusinessCodes:
+          type: array
+          items:
+            type: string
+        submissionPreferences:
+          type: ["string", "null"]
+        preferredOutreachMethod:
+          type: ["string", "null"]
+          enum:
+            - email
+            - online_form
+            - outbound_call
+            - null
+
+    TeamMember:
+      type: object
+      additionalProperties: false
+      required:
+        - userId
+        - name
+        - email
+        - role
+      properties:
+        userId:
+          type: string
+        name:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum:
+            - admin
+            - member
+
+    PartnerFirm:
+      type: object
+      additionalProperties: false
+      required:
+        - brokerOrgId
+        - firmName
+        - website
+        - networkStatus
+        - hasAcceptedTerms
+        - termsVersion
+        - termsAcceptedAt
+        - termsUrl
+        - appetite
+        - team
+      properties:
+        brokerOrgId:
+          type: string
+        firmName:
+          type: string
+        website:
+          type: ["string", "null"]
+        networkStatus:
+          type: string
+        hasAcceptedTerms:
+          type: boolean
+        termsVersion:
+          type: string
+        termsAcceptedAt:
+          type: ["integer", "null"]
+          format: int64
+        termsUrl:
+          type: string
+          format: uri
+        appetite:
+          $ref: "#/components/schemas/PartnerAppetite"
+        team:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamMember"
+
+    UpdateAppetiteRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        writingStates:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        writingCountries:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 2
+            maxLength: 16
+        nationwideCountries:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 2
+            maxLength: 16
+        excludedStates:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        lineOfBusinessCodes:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        submissionPreferences:
+          type: ["string", "null"]
+          maxLength: 4000
+        preferredOutreachMethod:
+          type: ["string", "null"]
+          enum:
+            - email
+            - online_form
+            - outbound_call
+            - null
+
+    RequestSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - clientName
+        - city
+        - state
+        - industry
+        - lines
+        - effectiveDate
+      properties:
+        clientName:
+          type: string
+        city:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        industry:
+          type: ["string", "null"]
+        lines:
+          type: array
+          items:
+            type: string
+        effectiveDate:
+          type: ["string", "null"]
+
+    PartnerRequestListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - outreachId
+        - requestId
+        - status
+        - closed
+        - sentAt
+        - firstViewedAt
+        - summary
+      properties:
+        outreachId:
+          type: string
+        requestId:
+          type: string
+        status:
+          type: string
+        closed:
+          type: boolean
+        sentAt:
+          type: integer
+          format: int64
+        firstViewedAt:
+          type: ["integer", "null"]
+          format: int64
+        summary:
+          $ref: "#/components/schemas/RequestSummary"
+
+    ListRequestsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - hasAcceptedTerms
+        - requests
+      properties:
+        hasAcceptedTerms:
+          type: boolean
+        requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/PartnerRequestListItem"
+
+    PacketFileSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - fileItemId
+        - name
+        - contentType
+        - documentCategory
+        - release
+        - downloadable
+      properties:
+        fileItemId:
+          type: string
+        name:
+          type: string
+        contentType:
+          type: string
+        documentCategory:
+          type: ["string", "null"]
+        release:
+          type: string
+          enum:
+            - attached
+            - listed
+        downloadable:
+          type: boolean
+
+    ProposalSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - proposalId
+        - status
+        - fileNames
+        - createdAt
+        - updatedAt
+        - selectedAt
+      properties:
+        proposalId:
+          type: string
+        status:
+          type: string
+        fileNames:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: integer
+          format: int64
+        updatedAt:
+          type: integer
+          format: int64
+        selectedAt:
+          type: ["integer", "null"]
+          format: int64
+
+    PaymentHandoffSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - state
+        - handoffId
+        - payeeName
+        - carrierName
+        - quoteNumber
+        - totalCents
+        - maxAmountCents
+        - expiresAt
+        - portalUrl
+      properties:
+        state:
+          type: string
+          enum:
+            - waiting_client
+            - ready
+            - viewing
+            - reported
+            - ended
+            - paid
+        handoffId:
+          type: ["string", "null"]
+        payeeName:
+          type: string
+        carrierName:
+          type: string
+        quoteNumber:
+          type: ["string", "null"]
+        totalCents:
+          type: integer
+        maxAmountCents:
+          type: ["integer", "null"]
+        expiresAt:
+          type: ["integer", "null"]
+          format: int64
+        portalUrl:
+          type: string
+          format: uri
+
+    PartnerRequestDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - outreachId
+        - requestId
+        - firmName
+        - status
+        - closed
+        - sentAt
+        - firstViewedAt
+        - contactEmail
+        - portalUrl
+        - summary
+        - markdown
+        - baseMarkdown
+        - supplementaryMarkdown
+        - quickReference
+        - files
+        - proposals
+        - paymentHandoff
+        - messagesSummary
+      properties:
+        outreachId:
+          type: string
+        requestId:
+          type: string
+        firmName:
+          type: string
+        status:
+          type: string
+        closed:
+          type: boolean
+        sentAt:
+          type: integer
+          format: int64
+        firstViewedAt:
+          type: integer
+          format: int64
+        contactEmail:
+          type: string
+        portalUrl:
+          type: string
+          format: uri
+        summary:
+          $ref: "#/components/schemas/RequestSummary"
+        markdown:
+          type: string
+        baseMarkdown:
+          type: string
+        supplementaryMarkdown:
+          type: string
+        quickReference:
+          type: object
+          additionalProperties: true
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/PacketFileSummary"
+        proposals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProposalSummary"
+        paymentHandoff:
+          oneOf:
+            - $ref: "#/components/schemas/PaymentHandoffSummary"
+            - type: "null"
+        messagesSummary:
+          type: object
+          additionalProperties: false
+          required:
+            - count
+            - lastMessageAt
+            - lastMessageFrom
+          properties:
+            count:
+              type: integer
+            lastMessageAt:
+              type: ["integer", "null"]
+              format: int64
+            lastMessageFrom:
+              type: ["string", "null"]
+              enum:
+                - spot
+                - provider
+                - null
+
+    FileDownloadResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - url
+        - fileName
+        - contentType
+        - size
+        - expiresAt
+      properties:
+        url:
+          type: string
+          format: uri
+        fileName:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: integer
+        expiresAt:
+          type: integer
+          format: int64
+
+    PartnerMessage:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - from
+        - authorName
+        - body
+        - at
+      properties:
+        id:
+          type: string
+        from:
+          type: string
+          enum:
+            - spot
+            - provider
+        authorName:
+          type: ["string", "null"]
+        body:
+          type: string
+        at:
+          type: integer
+          format: int64
+
+    ListMessagesResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - outreachId
+        - messages
+      properties:
+        outreachId:
+          type: string
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/PartnerMessage"
+
+    SendMessageRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - body
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 5000
+
+    SendMessageResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - messageId
+        - outreachId
+        - sentAt
+      properties:
+        messageId:
+          type: ["string", "null"]
+        outreachId:
+          type: string
+        sentAt:
+          type: integer
+          format: int64
+
+    RespondRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - working
+            - declined
+            - blocked
+        reason:
+          type: string
+          maxLength: 1000
+
+    RespondResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - outreachId
+        - status
+        - outreachStatus
+      properties:
+        outreachId:
+          type: string
+        status:
+          type: string
+          enum:
+            - working
+            - declined
+            - blocked
+        outreachStatus:
+          type: string
+          enum:
+            - can_handle
+            - cannot_handle
+
+    SubmitQuoteJsonRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - fileName
+        - pdfBase64
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        pdfBase64:
+          type: string
+          minLength: 8
+          description: Standard base64-encoded PDF bytes (max 20 MB decoded, valid `%PDF-` header).
+        note:
+          type: string
+          maxLength: 5000
+
+    SubmitQuoteResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - proposalId
+        - outreachId
+        - fileName
+      properties:
+        proposalId:
+          type: string
+        outreachId:
+          type: string
+        fileName:
+          type: string
+
+    WebhookEventType:
+      type: string
+      enum:
+        - request.sent
+        - request.message.received
+        - request.updated
+        - quote.selected
+        - payment.requested
+        - request.closed
+        - webhook.test
+
+    WebhookEndpoint:
+      type: object
+      additionalProperties: false
+      required:
+        - webhookId
+        - url
+        - description
+        - events
+        - status
+        - hasPreviousSecret
+        - previousSecretExpiresAt
+        - createdAt
+        - updatedAt
+      properties:
+        webhookId:
+          type: string
+        url:
+          type: string
+          format: uri
+        description:
+          type: ["string", "null"]
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/WebhookEventType"
+        status:
+          type: string
+          enum:
+            - active
+            - paused
+        hasPreviousSecret:
+          type: boolean
+        previousSecretExpiresAt:
+          type: ["integer", "null"]
+          format: int64
+        createdAt:
+          type: integer
+          format: int64
+        updatedAt:
+          type: integer
+          format: int64
+
+    WebhookEventCatalogEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - label
+        - description
+      properties:
+        type:
+          $ref: "#/components/schemas/WebhookEventType"
+        label:
+          type: string
+        description:
+          type: string
+
+    ListWebhooksResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - webhooks
+        - eventCatalog
+      properties:
+        webhooks:
+          type: array
+          items:
+            $ref: "#/components/schemas/WebhookEndpoint"
+        eventCatalog:
+          type: array
+          items:
+            $ref: "#/components/schemas/WebhookEventCatalogEntry"
+
+    CreateWebhookRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - url
+        - events
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+        description:
+          type: string
+          maxLength: 200
+        events:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/WebhookEventType"
+
+    CreatedWebhookResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - webhookId
+        - url
+        - description
+        - events
+        - status
+        - secret
+        - createdAt
+      properties:
+        webhookId:
+          type: string
+        url:
+          type: string
+          format: uri
+        description:
+          type: ["string", "null"]
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/WebhookEventType"
+        status:
+          type: string
+          const: active
+        secret:
+          type: string
+          description: Standard Webhooks signing secret (`whsec_<base64>`), returned once on creation.
+        createdAt:
+          type: integer
+          format: int64
+
+    UpdateWebhookRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+        description:
+          type: ["string", "null"]
+          maxLength: 200
+        events:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/WebhookEventType"
+        status:
+          type: string
+          enum:
+            - active
+            - paused
+
+    DeleteWebhookResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - webhookId
+        - deleted
+      properties:
+        webhookId:
+          type: string
+        deleted:
+          type: boolean
+          const: true
+
+    TestWebhookResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - deliveryId
+        - eventId
+      properties:
+        deliveryId:
+          type: string
+        eventId:
+          type: string
+
+    WebhookDelivery:
+      type: object
+      additionalProperties: false
+      required:
+        - deliveryId
+        - endpointId
+        - eventId
+        - eventType
+        - outreachId
+        - status
+        - attempts
+        - httpStatus
+        - lastError
+        - createdAt
+        - deliveredAt
+      properties:
+        deliveryId:
+          type: string
+        endpointId:
+          type: string
+        eventId:
+          type: string
+        eventType:
+          $ref: "#/components/schemas/WebhookEventType"
+        outreachId:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum:
+            - pending
+            - delivered
+            - failed
+        attempts:
+          type: integer
+        httpStatus:
+          type: ["integer", "null"]
+        lastError:
+          type: ["string", "null"]
+        createdAt:
+          type: integer
+          format: int64
+        deliveredAt:
+          type: ["integer", "null"]
+          format: int64
+
+    ListWebhookDeliveriesResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - webhookId
+        - deliveries
+      properties:
+        webhookId:
+          type: string
+        deliveries:
+          type: array
+          items:
+            $ref: "#/components/schemas/WebhookDelivery"
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            termsUrl:
+              type: string
+              format: uri
+              description: Included when `code` is `terms_required`.

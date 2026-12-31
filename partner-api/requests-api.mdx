@@ -1,0 +1,608 @@
+---
+title: "Requests and Firm API"
+sidebarTitle: "Requests API"
+description: "Complete REST API reference for reading firm appetite, listing quote requests, downloading submission packets, exchanging messages, updating status, and uploading quote PDFs."
+---
+
+The Spot Partner REST API exposes your brokerage's submissions, packet files, underwriting threads, quote uploads, and firm appetite under:
+
+```text
+https://partner.spot.insure/api/partner/v1
+```
+
+All endpoints require a Partner API key in `Authorization: Bearer brk_<64 lowercase hex characters>`.
+
+## Common headers and limits
+
+- **Response headers**: Every response (including errors) sets `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
+- **Server-to-server only**: Endpoints return no browser CORS headers, and `OPTIONS` preflights return `405 Method Not Allowed`.
+- **JSON payloads**: Send `Content-Type: application/json` for JSON request bodies. Unknown fields are rejected with `400 invalid_request`. Standard JSON bodies are limited to **64 KB** (`65,536` bytes); base64 JSON quote uploads allow up to **28 MiB** (20 MiB decoded PDF).
+- **Broker terms gate**: Submission detail, file download, message, status response, and quote upload endpoints return `403 terms_required` until your brokerage accepts Spot's broker terms at `https://partner.spot.insure/broker-terms`.
+
+---
+
+## Firm and appetite
+
+### Get firm profile and appetite
+
+Returns your brokerage profile, accepted broker terms status, current submission appetite, and active portal team. Works before accepting broker terms.
+
+```http
+GET https://partner.spot.insure/api/partner/v1/firm
+```
+
+- **Required scope**: `read`
+
+#### Response (`200 OK`)
+
+```json
+{
+  "brokerOrgId": "k5729x8f4m1v0a9p3q6r8s2t4u",
+  "firmName": "Alton Risk Partners",
+  "website": "https://altonrisk.example.com",
+  "networkStatus": "active",
+  "hasAcceptedTerms": true,
+  "termsVersion": "2026-12-02-v1",
+  "termsAcceptedAt": 1798500000000,
+  "termsUrl": "https://partner.spot.insure/broker-terms",
+  "appetite": {
+    "writingStates": ["CA", "NY", "TX"],
+    "writingCountries": ["US"],
+    "nationwideCountries": [],
+    "excludedStates": [],
+    "lineOfBusinessCodes": ["CGL", "CYBER", "WORK"],
+    "submissionPreferences": "Include 3-year currently valued loss runs and supplemental cyber application.",
+    "preferredOutreachMethod": "email"
+  },
+  "team": [
+    {
+      "userId": "j1712a3b4c5d6e7f8g9h0j1k2m",
+      "name": "Alex Rivera",
+      "email": "alex@altonrisk.example.com",
+      "role": "admin"
+    }
+  ]
+}
+```
+
+### Update firm appetite
+
+Updates your brokerage's writing geography, lines of business, submission preferences, or preferred outreach method. Send at least one field; omitted fields remain unchanged. Works before accepting broker terms.
+
+```http
+PATCH https://partner.spot.insure/api/partner/v1/firm/appetite
+```
+
+- **Required scope**: `write`
+- **Content-Type**: `application/json`
+
+<ParamField body="writingStates" type="string[]">
+  State or province codes where your brokerage writes (up to 100 items, e.g., `["CA", "NY", "TX"]`).
+</ParamField>
+
+<ParamField body="writingCountries" type="string[]">
+  ISO country codes where your brokerage writes (up to 50 items, e.g., `["US", "CA"]`).
+</ParamField>
+
+<ParamField body="nationwideCountries" type="string[]">
+  Country codes where your brokerage writes nationwide (up to 50 items, e.g., `["US"]`).
+</ParamField>
+
+<ParamField body="excludedStates" type="string[]">
+  State or province codes excluded when writing nationwide (up to 100 items).
+</ParamField>
+
+<ParamField body="lineOfBusinessCodes" type="string[]">
+  ACORD commercial line-of-business codes your brokerage writes (up to 100 items, e.g., `["CGL", "CYBER", "WORK", "PL"]`).
+</ParamField>
+
+<ParamField body="submissionPreferences" type="string | null">
+  Free-text submission instructions for Spot's underwriting team (up to 4,000 characters), or `null` to clear.
+</ParamField>
+
+<ParamField body="preferredOutreachMethod" type="string | null">
+  Preferred initial outreach channel: `"email"`, `"online_form"`, `"outbound_call"`, or `null` to clear.
+</ParamField>
+
+Returns `200 OK` with the updated firm object (same shape as `GET /firm`).
+
+<CodeGroup>
+```bash curl
+curl -X PATCH https://partner.spot.insure/api/partner/v1/firm/appetite \
+  -H "Authorization: Bearer $SPOT_PARTNER_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{
+    "nationwideCountries": ["US"],
+    "excludedStates": ["AK", "HI"],
+    "lineOfBusinessCodes": ["CGL", "CYBER", "PL"],
+    "submissionPreferences": "Send ACORD 125/126 and 3-year loss runs when available.",
+    "preferredOutreachMethod": "email"
+  }'
+```
+```typescript TypeScript
+const res = await fetch("https://partner.spot.insure/api/partner/v1/firm/appetite", {
+  method: "PATCH",
+  headers: {
+    Authorization: `Bearer ${process.env.SPOT_PARTNER_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    nationwideCountries: ["US"],
+    excludedStates: ["AK", "HI"],
+    lineOfBusinessCodes: ["CGL", "CYBER", "PL"],
+    preferredOutreachMethod: "email",
+  }),
+});
+
+if (!res.ok) {
+  const { error } = await res.json();
+  throw new Error(`${res.status} ${error.code}: ${error.message}`);
+}
+
+const firm = await res.json();
+```
+</CodeGroup>
+
+---
+
+## Quote requests
+
+### List quote requests
+
+Lists quote requests sent to your brokerage, sorted newest first by `sentAt`. Works before accepting broker terms and includes `hasAcceptedTerms` so your client can check whether full packets are unlocked.
+
+```http
+GET https://partner.spot.insure/api/partner/v1/requests
+```
+
+- **Required scope**: `read`
+
+<ParamField query="status" type="string">
+  Optional outreach status filter. Accepted values: `observed`, `request_sent`, `can_handle` (alias: `working`), `cannot_handle` (alias: `declined`), `quote_received`, `quote_accepted`, `quote_rejected`.
+</ParamField>
+
+<ParamField query="includeClosed" type="boolean" default={false}>
+  Set to `true` (or `1`) to include completed or cancelled requests. Defaults to `false`.
+</ParamField>
+
+<ParamField query="limit" type="integer" default={50}>
+  Maximum number of requests to return (`1`–`100`, default `50`).
+</ParamField>
+
+#### Response (`200 OK`)
+
+```json
+{
+  "hasAcceptedTerms": true,
+  "requests": [
+    {
+      "outreachId": "n5712x8f4m1v0a9p3q6r8s2t4u",
+      "requestId": "m9741b2c8d3e5f6g7h8j9k0m1n",
+      "status": "request_sent",
+      "closed": false,
+      "sentAt": 1798585200000,
+      "firstViewedAt": null,
+      "summary": {
+        "clientName": "Northwind Robotics Inc.",
+        "city": "San Francisco",
+        "state": "CA",
+        "industry": "Commercial robotics",
+        "lines": ["General Liability", "Cyber Liability"],
+        "effectiveDate": "2027-01-15"
+      }
+    }
+  ]
+}
+```
+
+### Get full submission packet
+
+Fetches the complete submission packet for an `outreachId`, including structured markdown, quick-reference fields, released file metadata, filed proposals, payment handoff status, and message counts. Calling this endpoint records a packet view and sets `firstViewedAt` on first access.
+
+```http
+GET https://partner.spot.insure/api/partner/v1/requests/{outreachId}
+```
+
+- **Required scope**: `read`
+- **Requires accepted broker terms**: Yes (`403 terms_required` otherwise)
+
+<ParamField path="outreachId" type="string" required>
+  Outreach identifier returned by `GET /requests` or in a webhook event payload.
+</ParamField>
+
+#### Response (`200 OK`)
+
+<ResponseField name="outreachId" type="string" required>
+  Unique identifier for this brokerage's outreach on the request.
+</ResponseField>
+
+<ResponseField name="requestId" type="string" required>
+  Parent Spot procurement request identifier.
+</ResponseField>
+
+<ResponseField name="firmName" type="string" required>
+  Your brokerage's display name.
+</ResponseField>
+
+<ResponseField name="status" type="string" required>
+  Current outreach status (`observed`, `request_sent`, `can_handle`, `cannot_handle`, `quote_received`, `quote_accepted`, or `quote_rejected`).
+</ResponseField>
+
+<ResponseField name="closed" type="boolean" required>
+  Whether the parent request is completed or cancelled. Closed requests cannot receive messages, status updates, file downloads, or quote uploads.
+</ResponseField>
+
+<ResponseField name="sentAt" type="integer" required>
+  Unix epoch milliseconds when Spot sent the submission.
+</ResponseField>
+
+<ResponseField name="firstViewedAt" type="integer" required>
+  Unix epoch milliseconds when your brokerage first opened the packet.
+</ResponseField>
+
+<ResponseField name="contactEmail" type="string" required>
+  Spot's dedicated email address for replying to this submission thread.
+</ResponseField>
+
+<ResponseField name="portalUrl" type="string" required>
+  Direct link to open this submission in the Partner Portal (`https://partner.spot.insure/broker/requests/{outreachId}`).
+</ResponseField>
+
+<ResponseField name="summary" type="object" required>
+  Structured summary (`clientName`, `city`, `state`, `industry`, `lines`, `effectiveDate`).
+</ResponseField>
+
+<ResponseField name="markdown" type="string" required>
+  Full submission packet rendered as Markdown (combined base packet and supplementary underwriting details, with client contacts redacted).
+</ResponseField>
+
+<ResponseField name="baseMarkdown" type="string" required>
+  Core submission packet Markdown.
+</ResponseField>
+
+<ResponseField name="supplementaryMarkdown" type="string" required>
+  Supplementary underwriting answers and follow-up details in Markdown.
+</ResponseField>
+
+<ResponseField name="quickReference" type="object" required>
+  Key underwriting highlights structured for quick triage.
+</ResponseField>
+
+<ResponseField name="files" type="object[]" required>
+  Packet files visible to your brokerage. Each item includes `fileItemId`, `name`, `contentType`, `documentCategory`, `release` (`"attached"` or `"listed"`), and `downloadable` (`true` when `release === "attached"`).
+</ResponseField>
+
+<ResponseField name="proposals" type="object[]" required>
+  Active quote proposals filed by your brokerage on this outreach (`proposalId`, `status`, `fileNames`, `createdAt`, `updatedAt`, `selectedAt`).
+</ResponseField>
+
+<ResponseField name="paymentHandoff" type="object | null" required>
+  Masked bind payment handoff summary when a selected quote has an active broker-assisted payment handoff (`state`, `handoffId`, `payeeName`, `carrierName`, `quoteNumber`, `totalCents`, `maxAmountCents`, `expiresAt`, `portalUrl`), or `null`. Sealed card and bank details are never returned over the API.
+</ResponseField>
+
+<ResponseField name="messagesSummary" type="object" required>
+  Thread summary (`count`, `lastMessageAt`, `lastMessageFrom`).
+</ResponseField>
+
+---
+
+## Packet files
+
+### Download a released packet file
+
+Generates a 5-minute signed download URL for a released (`downloadable: true`) packet file, or streams the binary file directly when `?download=1` is passed.
+
+```http
+GET https://partner.spot.insure/api/partner/v1/requests/{outreachId}/files/{fileItemId}
+```
+
+- **Required scope**: `read`
+- **Requires accepted broker terms**: Yes
+- **Requires open request**: Yes (`409 closed` if closed)
+
+<ParamField path="outreachId" type="string" required>
+  Outreach identifier.
+</ParamField>
+
+<ParamField path="fileItemId" type="string" required>
+  File item identifier from `files[].fileItemId` in `GET /requests/{outreachId}`.
+</ParamField>
+
+<ParamField query="download" type="string">
+  Pass `download=1` or `download=true` to stream the file bytes directly with `Content-Disposition: attachment`. Omit to receive a JSON object containing a 5-minute signed URL.
+</ParamField>
+
+<CodeGroup>
+```bash curl (JSON download URL)
+curl "https://partner.spot.insure/api/partner/v1/requests/$OUTREACH_ID/files/$FILE_ITEM_ID" \
+  -H "Authorization: Bearer $SPOT_PARTNER_API_KEY"
+```
+```bash curl (direct binary download)
+curl -L -o loss-runs.pdf \
+  "https://partner.spot.insure/api/partner/v1/requests/$OUTREACH_ID/files/$FILE_ITEM_ID?download=1" \
+  -H "Authorization: Bearer $SPOT_PARTNER_API_KEY"
+```
+```typescript TypeScript
+const res = await fetch(
+  `https://partner.spot.insure/api/partner/v1/requests/${outreachId}/files/${fileItemId}`,
+  {
+    headers: { Authorization: `Bearer ${process.env.SPOT_PARTNER_API_KEY}` },
+  },
+);
+const file = await res.json();
+// { url, fileName, contentType, size, expiresAt }
+```
+</CodeGroup>
+
+#### Default JSON response (`200 OK`)
+
+```json
+{
+  "url": "https://actions.spot.insure/packet-file?ticket=9f8e7d6c...",
+  "fileName": "Northwind-Loss-Runs-2026.pdf",
+  "contentType": "application/pdf",
+  "size": 184320,
+  "expiresAt": 1798589100000
+}
+```
+
+---
+
+## Messages
+
+### List messages
+
+Returns the chronological Spot-to-broker message thread for an `outreachId` (up to the 100 most recent messages), with direct client contact details redacted.
+
+```http
+GET https://partner.spot.insure/api/partner/v1/requests/{outreachId}/messages
+```
+
+- **Required scope**: `read`
+- **Requires accepted broker terms**: Yes
+
+#### Response (`200 OK`)
+
+```json
+{
+  "outreachId": "n5712x8f4m1v0a9p3q6r8s2t4u",
+  "messages": [
+    {
+      "id": "p1122c3d4e5f6g7h8j9k0m1n2p",
+      "from": "spot",
+      "authorName": null,
+      "body": "Attached is the updated submission packet and 3-year loss runs for Northwind Robotics.",
+      "at": 1798585200000
+    },
+    {
+      "id": "p2233d4e5f6g7h8j9k0m1n2p3q",
+      "from": "provider",
+      "authorName": "Alex Rivera",
+      "body": "Thanks — confirming whether MFA is enforced across all admin accounts.",
+      "at": 1798586100000
+    }
+  ]
+}
+```
+
+### Send a message
+
+Posts a message or underwriting follow-up question to Spot on an open `outreachId`.
+
+```http
+POST https://partner.spot.insure/api/partner/v1/requests/{outreachId}/messages
+```
+
+- **Required scope**: `write`
+- **Requires accepted broker terms**: Yes
+- **Requires open request**: Yes
+- **Content-Type**: `application/json`
+
+<ParamField body="body" type="string" required>
+  Plain-text message or underwriting question for Spot (`1`–`5,000` characters).
+</ParamField>
+
+#### Response (`201 Created`)
+
+```json
+{
+  "messageId": "p3344e5f6g7h8j9k0m1n2p3q4r",
+  "outreachId": "n5712x8f4m1v0a9p3q6r8s2t4u",
+  "sentAt": 1798587000000
+}
+```
+
+---
+
+## Status response
+
+### Update request status
+
+Updates your brokerage's working status on an open `outreachId` and notifies Spot's team.
+
+```http
+POST https://partner.spot.insure/api/partner/v1/requests/{outreachId}/respond
+```
+
+- **Required scope**: `write`
+- **Requires accepted broker terms**: Yes
+- **Requires open request**: Yes
+- **Content-Type**: `application/json`
+
+<ParamField body="status" type="string" required>
+  New response status:
+  - `"working"` — Your brokerage can work the submission (`outreachStatus: "can_handle"`).
+  - `"declined"` — Your brokerage declines this submission only; does not change firm appetite (`outreachStatus: "cannot_handle"`).
+  - `"blocked"` — Your brokerage can work the submission once missing items are resolved (`outreachStatus: "can_handle"`).
+</ParamField>
+
+<ParamField body="reason" type="string">
+  Optional context (up to 1,000 characters), such as a decline rationale or missing underwriting items.
+</ParamField>
+
+<Note>
+  Once a quote has been filed or decided (`quote_received`, `quote_accepted`, or `quote_rejected`), this endpoint returns `409 conflict`.
+</Note>
+
+#### Response (`200 OK`)
+
+```json
+{
+  "outreachId": "n5712x8f4m1v0a9p3q6r8s2t4u",
+  "status": "working",
+  "outreachStatus": "can_handle"
+}
+```
+
+---
+
+## Quote upload
+
+### Submit a quote PDF
+
+Files a quote PDF directly onto an open `outreachId` and optionally posts an accompanying message note. Accepts either `multipart/form-data` or `application/json`.
+
+```http
+POST https://partner.spot.insure/api/partner/v1/requests/{outreachId}/quotes
+```
+
+- **Required scope**: `write`
+- **Requires accepted broker terms**: Yes
+- **Requires open request**: Yes
+- **PDF constraints**: Must begin with valid `%PDF-` header bytes and be **20 MB or smaller** (`20,971,520` bytes).
+
+<Tabs>
+  <Tab title="multipart/form-data">
+    <ParamField body="file" type="file" required>
+      Quote PDF file (`application/pdf` or `application/octet-stream` with `%PDF-` header, max 20 MB).
+    </ParamField>
+    <ParamField body="note" type="string">
+      Optional plain-text note posted alongside the quote (max 5,000 characters).
+    </ParamField>
+
+    <CodeGroup>
+    ```bash curl
+    curl -X POST https://partner.spot.insure/api/partner/v1/requests/$OUTREACH_ID/quotes \
+      -H "Authorization: Bearer $SPOT_PARTNER_API_KEY" \
+      -F "file=@./northwind-cgl-quote.pdf;type=application/pdf" \
+      -F "note=Bindable CGL quote ($1M/$2M) valid 30 days. Subject to signed TRIA."
+    ```
+    ```typescript Node.js / TypeScript
+    import fs from "node:fs/promises";
+
+    const bytes = await fs.readFile("./northwind-cgl-quote.pdf");
+    const form = new FormData();
+    form.append(
+      "file",
+      new Blob([bytes], { type: "application/pdf" }),
+      "northwind-cgl-quote.pdf",
+    );
+    form.append("note", "Bindable CGL quote ($1M/$2M) valid 30 days.");
+
+    const res = await fetch(
+      `https://partner.spot.insure/api/partner/v1/requests/${outreachId}/quotes`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.SPOT_PARTNER_API_KEY}`,
+        },
+        body: form,
+      },
+    );
+    const proposal = await res.json();
+    ```
+    </CodeGroup>
+  </Tab>
+
+  <Tab title="application/json (base64)">
+    <ParamField body="fileName" type="string" required>
+      Quote PDF filename (`1`–`200` characters; `.pdf` is appended if omitted).
+    </ParamField>
+    <ParamField body="pdfBase64" type="string" required>
+      Standard base64-encoded PDF bytes (an optional `data:application/pdf;base64,` prefix is accepted). Max 20 MB decoded; max 28 MiB JSON request body.
+    </ParamField>
+    <ParamField body="note" type="string">
+      Optional plain-text note posted alongside the quote (max 5,000 characters).
+    </ParamField>
+
+    <CodeGroup>
+    ```bash curl
+    PDF_B64=$(base64 < ./northwind-cgl-quote.pdf | tr -d '\n')
+
+    curl -X POST https://partner.spot.insure/api/partner/v1/requests/$OUTREACH_ID/quotes \
+      -H "Authorization: Bearer $SPOT_PARTNER_API_KEY" \
+      -H "Content-Type: application/json" \
+      --data "$(jq -n --arg b64 "$PDF_B64" '{
+        fileName: "northwind-cgl-quote.pdf",
+        pdfBase64: $b64,
+        note: "Bindable CGL quote ($1M/$2M) valid 30 days."
+      }')"
+    ```
+    ```typescript Node.js / TypeScript
+    import fs from "node:fs/promises";
+
+    const pdfBase64 = (await fs.readFile("./northwind-cgl-quote.pdf")).toString("base64");
+
+    const res = await fetch(
+      `https://partner.spot.insure/api/partner/v1/requests/${outreachId}/quotes`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.SPOT_PARTNER_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fileName: "northwind-cgl-quote.pdf",
+          pdfBase64,
+          note: "Bindable CGL quote ($1M/$2M) valid 30 days.",
+        }),
+      },
+    );
+    const proposal = await res.json();
+    ```
+    </CodeGroup>
+  </Tab>
+</Tabs>
+
+#### Response (`201 Created`)
+
+```json
+{
+  "proposalId": "q8812f3g4h5j6k7m8n9p0q1r2s",
+  "outreachId": "n5712x8f4m1v0a9p3q6r8s2t4u",
+  "fileName": "northwind-cgl-quote.pdf"
+}
+```
+
+---
+
+## Error responses
+
+All errors return a fixed JSON envelope without backend stack traces:
+
+```json
+{
+  "error": {
+    "code": "terms_required",
+    "message": "Accept Spot's broker terms at https://partner.spot.insure/broker-terms before accessing submission details.",
+    "termsUrl": "https://partner.spot.insure/broker-terms"
+  }
+}
+```
+
+| HTTP status | `error.code` | Cause | Handling |
+|---|---|---|---|
+| `400` | `invalid_json` | Request body is empty or not valid JSON. | Send a valid UTF-8 JSON object. |
+| `400` | `invalid_request` | Invalid query parameter, unknown JSON property, missing required field, invalid base64, non-PDF upload, or invalid webhook URL/events. | Validate fields against the endpoint schema. |
+| `401` | `unauthorized` | Missing `Authorization: Bearer brk_...` header, invalid key, revoked key, or inactive brokerage account. | Verify `SPOT_PARTNER_API_KEY` or create a new key in Partner Portal developer settings. |
+| `403` | `insufficient_scope` | A `read`-only key called a `write` endpoint. | Use a key granted the `write` scope. |
+| `403` | `terms_required` | Brokerage has not accepted Spot's current broker terms. Includes `error.termsUrl`. | Accept broker terms at `https://partner.spot.insure/broker-terms` and retry. |
+| `404` | `not_found` | `outreachId`, `fileItemId`, or `webhookId` does not exist, belongs to another firm, or file is not released (`downloadable: false`). | Verify the resource ID belongs to your brokerage and is active. |
+| `404` / `502` | `file_unavailable` | Upstream file stream failed during `?download=1`. | Re-request the file URL and retry. |
+| `405` | `method_not_allowed` | `OPTIONS` preflight sent to an authenticated endpoint. | Call the Partner API from your server, not directly from a browser. |
+| `409` | `closed` | Quote request is completed or cancelled. | Do not send messages, status changes, file downloads, or quotes for closed requests. |
+| `409` | `conflict` | Status response attempted after a quote was already filed or decided. | Inspect `GET /requests/{outreachId}` for current status. |
+| `413` | `body_too_large` | JSON body exceeds 64 KB (or 28 MiB for base64 quote upload), or quote PDF exceeds 20 MB. | Reduce payload size or compress the quote PDF to 20 MB or smaller. |
+| `415` | `unsupported_media_type` | Missing or unsupported `Content-Type` header. | Send `application/json` (or `multipart/form-data` for quote uploads). |
+| `503` | `upload_failed` | Quote PDF storage upload failed transiently. | Retry the quote upload with exponential backoff. |
+| `503` | `unavailable` | Partner API backend is temporarily unavailable. | Retry with exponential backoff. |

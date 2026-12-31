@@ -1,0 +1,177 @@
+---
+title: "Broker MCP server"
+sidebarTitle: "Broker MCP"
+description: "Connect Claude Code, Claude Desktop, Cursor, or any Streamable HTTP MCP client directly to Spot's Broker MCP server at https://partner.spot.insure/mcp."
+---
+
+The **Spot Broker MCP server** exposes your brokerage's quote requests, released underwriting packets, conversation threads, quote PDF filing, appetite settings, and webhooks directly to AI agents over the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
+
+```text
+https://partner.spot.insure/mcp
+```
+
+- **Transport**: Streamable HTTP (JSON-RPC 2.0 over `POST`; `GET` returns `405`, `DELETE` returns `200`).
+- **Server identity**: `initialize` returns `serverInfo: { name: "Spot Partner", version: "2.0.0" }` with scope-aware instructions for your agent.
+- **Discovery**:
+  - `GET https://partner.spot.insure/.well-known/mcp.json`
+  - `GET https://partner.spot.insure/.well-known/oauth-protected-resource/mcp`
+- **Authentication**: Accepts either a `brk_...` Partner API key (`Authorization: Bearer brk_...`) or an interactive OAuth 2.1 token for a broker organization member.
+
+## Setup by client
+
+Create a `brk_...` API key in [Partner Portal developer settings](https://partner.spot.insure/broker/developers) (choose **Read & write** to allow sending messages, updating statuses, filing quotes, and managing webhooks, or **Read only** for triage-only agents), then configure your client:
+
+<Tabs>
+  <Tab title="Claude Code">
+    Export your key and register the remote MCP server in one command:
+
+    ```bash
+    export SPOT_PARTNER_API_KEY="brk_your_64_hex_character_key"
+
+    claude mcp add --transport http spot-partner https://partner.spot.insure/mcp \
+      --header "Authorization: Bearer $SPOT_PARTNER_API_KEY"
+    ```
+
+    To use interactive **OAuth 2.1** instead of a static API key:
+
+    ```bash
+    claude mcp add --transport http spot-partner https://partner.spot.insure/mcp
+    ```
+
+    When prompted, complete sign-in with your Spot brokerage account.
+  </Tab>
+
+  <Tab title="Claude Desktop">
+    Add `spot-partner` to your `claude_desktop_config.json`:
+
+    ```json
+    {
+      "mcpServers": {
+        "spot-partner": {
+          "url": "https://partner.spot.insure/mcp",
+          "headers": {
+            "Authorization": "Bearer brk_your_64_hex_character_key"
+          }
+        }
+      }
+    }
+    ```
+
+    Restart Claude Desktop after saving. If your Claude Desktop build supports remote OAuth connectors, you can omit `headers` and sign in with your broker account through OAuth discovery.
+  </Tab>
+
+  <Tab title="Cursor">
+    Add `spot-partner` to `.cursor/mcp.json` (project-scoped) or `~/.cursor/mcp.json` (global):
+
+    ```json
+    {
+      "mcpServers": {
+        "spot-partner": {
+          "url": "https://partner.spot.insure/mcp",
+          "headers": {
+            "Authorization": "Bearer brk_your_64_hex_character_key"
+          }
+        }
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="Generic Streamable HTTP">
+    Send JSON-RPC 2.0 `POST` requests to `https://partner.spot.insure/mcp` with `Content-Type: application/json`, `Accept: application/json, text/event-stream`, and `Authorization: Bearer brk_...`:
+
+    ```bash
+    curl -X POST https://partner.spot.insure/mcp \
+      -H "Authorization: Bearer $SPOT_PARTNER_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Accept: application/json, text/event-stream" \
+      --data '{
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/list",
+        "params": {}
+      }'
+    ```
+
+    For OAuth-capable clients, an unauthenticated `POST` returns `401` with:
+
+    ```http
+    WWW-Authenticate: Bearer error="invalid_token", resource_metadata="https://partner.spot.insure/.well-known/oauth-protected-resource/mcp"
+    ```
+  </Tab>
+</Tabs>
+
+## Isolation, scopes, and broker terms
+
+- **Strict catalog isolation**: Broker principals (whether authenticated via `brk_...` API key or broker OAuth) see exclusively the 14 Broker MCP tools below. They cannot view or call Spot client or operator tools, and client principals cannot call broker tools.
+- **Read-only enforcement**: Credentials without `write` scope omit all 7 write tools from `tools/list` and return an MCP tool error (`isError: true`, `insufficient_scope`) if a write tool is invoked directly.
+- **Broker terms gate**: Calling `get_partner_request`, `get_partner_file_download_url`, `list_partner_messages`, `send_partner_message`, `respond_to_partner_request`, or `submit_partner_quote` before accepting Spot's broker terms returns a `TERMS_REQUIRED` error pointing to `https://partner.spot.insure/broker-terms`.
+
+---
+
+## Tool reference (14 tools)
+
+### Read tools (`read` or `write` scope)
+
+All read tools carry `readOnlyHint: true` and `idempotentHint: true`.
+
+| Tool | Parameters | Returns |
+|---|---|---|
+| `list_partner_requests` | `status?` (`observed`, `request_sent`, `can_handle`/`working`, `cannot_handle`/`declined`, `quote_received`, `quote_accepted`, `quote_rejected`), `includeClosed?` (`boolean`, default `false`), `limit?` (`1`–`100`, default `50`) | `{ hasAcceptedTerms, requests: [{ outreachId, requestId, status, closed, sentAt, firstViewedAt, summary }] }` |
+| `get_partner_request` | `outreachId` (required) | Full submission packet: `outreachId`, `requestId`, `firmName`, `status`, `closed`, `sentAt`, `firstViewedAt`, `contactEmail`, `portalUrl`, `summary`, `markdown`, `baseMarkdown`, `supplementaryMarkdown`, `quickReference`, `files`, `proposals`, `paymentHandoff`, `messagesSummary`. Marks the packet as viewed. |
+| `get_partner_file_download_url` | `outreachId` (required), `fileItemId` (required) | `{ url, fileName, contentType, size, expiresAt }` (5-minute signed download URL for an attached packet file). |
+| `list_partner_messages` | `outreachId` (required) | `{ outreachId, messages: [{ id, from, authorName, body, at }] }` (chronological thread with client contacts redacted). |
+| `get_partner_firm_profile` | *(none)* | `{ brokerOrgId, firmName, website, networkStatus, hasAcceptedTerms, termsVersion, termsAcceptedAt, termsUrl, appetite, team }` |
+| `list_partner_webhooks` | *(none)* | Array of active and paused webhook endpoints (`webhookId`, `url`, `description`, `events`, `status`, `hasPreviousSecret`, `previousSecretExpiresAt`, `createdAt`, `updatedAt`). Signing secrets are never returned. |
+| `list_partner_webhook_deliveries` | `webhookId?`, `limit?` (`1`–`50`, default `50`) | Array of recent deliveries (`deliveryId`, `endpointId`, `eventId`, `eventType`, `outreachId`, `status`, `attempts`, `httpStatus`, `lastError`, `createdAt`, `deliveredAt`). |
+
+### Write tools (`write` scope required)
+
+Write tools carry `readOnlyHint: false` and are omitted from `tools/list` for read-only credentials.
+
+| Tool | Annotations | Parameters | Returns |
+|---|---|---|---|
+| `send_partner_message` | `openWorldHint: true` | `outreachId` (required), `body` (required, `1`–`5,000` chars) | `{ messageId, outreachId, sentAt }` |
+| `respond_to_partner_request` | `idempotentHint: true` | `outreachId` (required), `status` (`"working"` \| `"declined"` \| `"blocked"`, required), `reason?` (max `1,000` chars) | `{ outreachId, status, outreachStatus }` |
+| `submit_partner_quote` | `openWorldHint: true` | `outreachId` (required), `fileName` (required), `pdfBase64` (required, standard base64 PDF `<= 20 MB` with `%PDF-` header), `note?` (max `5,000` chars) | `{ proposalId, outreachId, fileName }` |
+| `update_partner_appetite` | `idempotentHint: true` | Any subset of `writingStates`, `writingCountries`, `nationwideCountries`, `excludedStates`, `lineOfBusinessCodes`, `submissionPreferences` (`string \| null`), `preferredOutreachMethod` (`"email"` \| `"online_form"` \| `"outbound_call"` \| `null`) | Updated firm profile object |
+| `create_partner_webhook` | — | `url` (public `https://`, required), `events` (non-empty array of event names, required), `description?` | Created endpoint object including one-time `secret` (`whsec_...`) |
+| `delete_partner_webhook` | `destructiveHint: true`, `idempotentHint: true` | `webhookId` (required) | `{ webhookId, deleted: true }` |
+| `test_partner_webhook` | `openWorldHint: true` | `webhookId` (required) | `{ deliveryId, eventId }` |
+
+---
+
+## Practical underwriting workflows
+
+### Triage new submissions against your firm's appetite
+
+```text
+Call get_partner_firm_profile and list_partner_requests (status: "request_sent").
+Compare each open submission against our writing states, lines of business, and submission preferences.
+Give me a prioritized table of which requests fit our markets and which we should decline.
+```
+
+### Summarize a submission packet and released files
+
+```text
+Open outreach <outreachId> with get_partner_request and check list_partner_messages.
+Summarize the applicant's operations, requested coverage limits, target effective date, and attached files.
+Flag any underwriting gaps or missing documents (such as loss runs or supplemental applications).
+```
+
+### Draft and send an underwriting follow-up
+
+```text
+For outreach <outreachId>, draft a concise list of missing underwriting questions based on the packet and prior messages.
+Show me the draft first. After I approve, send it via send_partner_message and mark the request as "working" via respond_to_partner_request.
+```
+
+### File a carrier quote PDF
+
+```text
+Base64-encode ./quotes/northwind-cgl-quote.pdf and submit it to outreach <outreachId> using submit_partner_quote with a note listing the annual premium, effective date, and binding subjectivities.
+```
+
+<Tip>
+  If you are building a custom portal or AMS integration with Claude Code or Cursor, also point your coding agent to [https://spot.insure/docs/llms-full.txt](https://spot.insure/docs/llms-full.txt) so it has the full REST API, Standard Webhooks verification snippets, and OpenAPI details in context.
+</Tip>
