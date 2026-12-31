@@ -1,0 +1,191 @@
+---
+title: "Sessions API"
+sidebarTitle: "Sessions API"
+description: "Issue an expiring hosted application session from your backend with POST /api/embedded/v1/sessions."
+---
+
+Creates a short-lived hosted intake session for an authenticated customer in your application and returns a capability URL (`sessionUrl`) that starts a prefilled coverage request on Spot.
+
+```http
+POST https://app.spot.insure/api/embedded/v1/sessions
+```
+
+<Warning>
+  Call this endpoint **only from your server** after authenticating your customer. Never embed your `ei_...` API key in client-side code. This endpoint sends no CORS headers, and `OPTIONS /api/embedded/v1/sessions` returns `405 Method Not Allowed`.
+</Warning>
+
+## Response headers
+
+Every response from `/api/embedded/v1/sessions` (including errors) sets:
+
+| Header | Value |
+|---|---|
+| `Cache-Control` | `no-store` |
+| `X-Robots-Tag` | `noindex` |
+
+## Request headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token containing your program's server API key: `Bearer ei_<64 lowercase hex characters>`.
+
+  The API key determines the partner program and commercial terms; callers cannot select another program.
+</ParamField>
+
+<ParamField header="Idempotency-Key" type="string" required>
+  Unique opaque identifier for this session request, scoped to your program.
+
+  Must match `^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$` (1–128 ASCII characters). Reuse the same key only when retrying the exact same logical request.
+</ParamField>
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `application/json` (optional parameters such as `; charset=utf-8` are accepted). Any other media type returns `415 Unsupported Media Type`.
+</ParamField>
+
+## Request body
+
+Send a JSON object of **at most 8,192 bytes** (enforced on both `Content-Length` and streamed payload size). Unknown or extra fields — including customer prefill fields and return URLs — are rejected with `400 Bad Request`.
+
+<ParamField body="externalCustomerRef" type="string" required>
+  Your opaque identifier for the authenticated customer initiating the quote request.
+
+  Must match `^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$` (1–128 ASCII characters). Use an internal ID — never send names, emails, payment details, or other personal information.
+</ParamField>
+
+<ParamField body="offeringCode" type="string">
+  Approved offering code from your program catalog, matching `^[a-z0-9][a-z0-9-]{0,63}$`.
+
+  Provide **exactly one** of `offeringCode` or `offeringId`. Supplying both or neither returns `400 Bad Request`.
+</ParamField>
+
+<ParamField body="offeringId" type="string">
+  Approved offering ID returned by `GET /api/embedded/v1/programs/{slug}/offers` (1–128 characters).
+
+  Provide **exactly one** of `offeringId` or `offeringCode`. Supplying both or neither returns `400 Bad Request`.
+</ParamField>
+
+<ParamField body="expiresInMinutes" type="integer" default={60}>
+  Session lifetime in whole minutes, from `5` to `1440` (5 minutes to 24 hours). Defaults to `60`.
+</ParamField>
+
+## Response (`201 Created`)
+
+Both initial session creation and valid idempotent retries return `201 Created`.
+
+<ResponseField name="sessionId" type="string" required>
+  Unique Spot session identifier. Matches session records and commission ledger entries in the Partner Portal.
+</ResponseField>
+
+<ResponseField name="sessionUrl" type="string" required>
+  Hosted application URL in the format `https://app.spot.insure/signup?embeddedSession=<token>`.
+
+  In production, the origin is always `https://app.spot.insure`; caller-supplied `Host` headers cannot change it. Hand this URL only to the authenticated customer who requested it and keep it out of logs and third-party analytics.
+</ResponseField>
+
+<ResponseField name="expiresAt" type="integer" required>
+  Session expiration time in Unix epoch milliseconds. Idempotent retries return the original `expiresAt` and never extend expiry.
+</ResponseField>
+
+### Example response
+
+```json
+{
+  "sessionId": "j9712a3b4c5d6e7f8g9h0j1k2m",
+  "sessionUrl": "https://app.spot.insure/signup?embeddedSession=9f8e7d6c5b4a3210...",
+  "expiresAt": 1798588800000
+}
+```
+
+## Examples
+
+<CodeGroup>
+```bash curl
+curl -X POST https://app.spot.insure/api/embedded/v1/sessions \
+  -H "Authorization: Bearer $SPOT_EMBEDDED_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: customer-482-request-1" \
+  --data '{
+    "externalCustomerRef": "customer-482",
+    "offeringCode": "general-liability",
+    "expiresInMinutes": 60
+  }'
+```
+```typescript Node.js
+const response = await fetch("https://app.spot.insure/api/embedded/v1/sessions", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.SPOT_EMBEDDED_API_KEY}`,
+    "Content-Type": "application/json",
+    "Idempotency-Key": "customer-482-request-1",
+  },
+  body: JSON.stringify({
+    externalCustomerRef: "customer-482",
+    offeringCode: "general-liability",
+    expiresInMinutes: 60,
+  }),
+});
+
+if (response.status !== 201) {
+  const { error } = await response.json();
+  throw new Error(`${response.status} ${error.code}: ${error.message}`);
+}
+
+const session = await response.json();
+// { sessionId, sessionUrl, expiresAt }
+```
+```python Python
+import os
+import requests
+
+response = requests.post(
+    "https://app.spot.insure/api/embedded/v1/sessions",
+    headers={
+        "Authorization": f"Bearer {os.environ['SPOT_EMBEDDED_API_KEY']}",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "customer-482-request-1",
+    },
+    json={
+        "externalCustomerRef": "customer-482",
+        "offeringCode": "general-liability",
+        "expiresInMinutes": 60,
+    },
+    timeout=10,
+)
+
+if response.status_code != 201:
+    error = response.json().get("error", {})
+    raise RuntimeError(f"{response.status_code} {error.get('code')}: {error.get('message')}")
+
+session = response.json()
+# {"sessionId": "...", "sessionUrl": "...", "expiresAt": 1798588800000}
+```
+</CodeGroup>
+
+## Error responses
+
+All errors return `{ "error": { "code": "...", "message": "..." } }` using fixed public messages without backend traces.
+
+| HTTP status | `error.code` | Cause | Handling |
+|---|---|---|---|
+| `400` | `invalid_idempotency_key` | Missing or malformed `Idempotency-Key` header. | Send a 1–128 character identifier matching `^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`. |
+| `400` | `invalid_json` | Request body is empty or not valid JSON. | Send a valid UTF-8 JSON object. |
+| `400` | `invalid_request` | Invalid `externalCustomerRef`, malformed `offeringId`/`offeringCode`, both or neither offering selector supplied, `expiresInMinutes` outside `5`–`1440`, or unknown extra fields. | Validate request fields against the schema above and remove any extra keys. |
+| `401` | `unauthorized` | Missing `Authorization: Bearer <key>` header, malformed key, unknown key, or revoked key. | Verify `SPOT_EMBEDDED_API_KEY` or issue a new key in the Partner Portal. |
+| `403` | `inactive` | Program or selected offering is paused. | Refresh your active offerings from the Catalog API or check status in the Partner Portal. |
+| `404` | `not_found` | Offering does not exist in your program (or belongs to another program). | Verify `offeringCode` or `offeringId` against your program's Catalog API response. |
+| `405` | `method_not_allowed` | `OPTIONS` preflight (or unsupported method) sent to `/sessions`. | Call `/sessions` with `POST` from your server, never directly from a browser. |
+| `409` | `idempotency_conflict` | `Idempotency-Key` was already used for a different `externalCustomerRef`, offering, or `expiresInMinutes`. | Generate a new `Idempotency-Key` for distinct session requests. |
+| `410` | `expired` | The session previously created with this `Idempotency-Key` has expired. | Generate a new `Idempotency-Key` to issue a new session. |
+| `413` | `body_too_large` | Request body exceeds `8192` bytes. | Keep the JSON payload compact and within allowed fields. |
+| `415` | `unsupported_media_type` | `Content-Type` header is not `application/json`. | Set `Content-Type: application/json`. |
+| `503` | `unavailable` | Backend or service configuration is temporarily unavailable. | Retry the identical request with the same `Idempotency-Key` using exponential backoff. |
+
+### Example error response
+
+```json
+{
+  "error": {
+    "code": "idempotency_conflict",
+    "message": "This Idempotency-Key was already used for another request."
+  }
+}
+```

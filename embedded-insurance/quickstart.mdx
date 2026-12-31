@@ -1,0 +1,199 @@
+---
+title: "Quickstart"
+sidebarTitle: "Quickstart"
+description: "Integrate Spot Embedded Insurance in four steps: create an API key, fetch active offerings, issue a server session, and mount the hosted application link."
+---
+
+This guide walks through an end-to-end integration from Partner Portal setup to rendering a hosted quote-request link in your application.
+
+## Prerequisites
+
+- An active partner program provisioned with Spot and access to the [Partner Portal](https://embedded.spot.insure)
+- Your program's URL `slug` (for example, `example-saas`)
+- A backend service that can authenticate your current customer and store a secret API key
+
+## Integration steps
+
+<Steps>
+  <Step title="Create a server API key in the Partner Portal">
+    Sign in to the [Partner Portal](https://embedded.spot.insure), open your program, and create a server API key.
+
+    Copy the full `ei_...` key immediately and store it in your server secret manager (for example, `SPOT_EMBEDDED_API_KEY`). Spot stores only a cryptographic hash and display prefix, so the full key is shown once.
+
+    <Warning>
+      Keep `SPOT_EMBEDDED_API_KEY` on your server. Never embed it in browser JavaScript, mobile clients, or public repositories.
+    </Warning>
+  </Step>
+
+  <Step title="Fetch your active offerings">
+    Call the public catalog endpoint to retrieve your program's active offerings. Because this endpoint is public and sends `Access-Control-Allow-Origin: *`, you can call it from either your browser or your server.
+
+    <CodeGroup>
+    ```bash curl
+    curl -i https://app.spot.insure/api/embedded/v1/programs/example-saas/offers
+    ```
+    ```typescript TypeScript
+    interface CatalogResponse {
+      program: {
+        id: string;
+        slug: string;
+        name: string;
+      };
+      offerings: Array<{
+        id: string;
+        code: string;
+        title: string;
+        description: string;
+        lineOfBusinessCodes: string[];
+      }>;
+    }
+
+    const res = await fetch(
+      "https://app.spot.insure/api/embedded/v1/programs/example-saas/offers",
+      { cache: "no-store" },
+    );
+
+    if (!res.ok) {
+      throw new Error(`Catalog request failed: ${res.status}`);
+    }
+
+    const catalog: CatalogResponse = await res.json();
+    ```
+    </CodeGroup>
+
+    Example `200 OK` response:
+
+    ```json
+    {
+      "program": {
+        "id": "k5729x8f4m1v0a9p3q6r8s2t4u",
+        "slug": "example-saas",
+        "name": "Example SaaS"
+      },
+      "offerings": [
+        {
+          "id": "k9741b2c8d3e5f6g7h8j9k0m1n",
+          "code": "general-liability",
+          "title": "General liability",
+          "description": "Request general liability insurance quotes.",
+          "lineOfBusinessCodes": ["CGL"]
+        }
+      ]
+    }
+    ```
+  </Step>
+
+  <Step title="Create an expiring session on your backend">
+    When an authenticated customer chooses an offering in your app, your backend calls `POST https://app.spot.insure/api/embedded/v1/sessions` with:
+
+    - `Authorization: Bearer <SPOT_EMBEDDED_API_KEY>`
+    - `Idempotency-Key`: a unique, opaque key for this request attempt (1–128 characters matching `^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`)
+    - `Content-Type: application/json`
+    - JSON body containing an opaque `externalCustomerRef` and either `offeringCode` or `offeringId`
+
+    <CodeGroup>
+    ```bash curl
+    curl -X POST https://app.spot.insure/api/embedded/v1/sessions \
+      -H "Authorization: Bearer $SPOT_EMBEDDED_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: cust-482-gl-2026-12-31-1" \
+      --data '{
+        "externalCustomerRef": "customer-482",
+        "offeringCode": "general-liability",
+        "expiresInMinutes": 60
+      }'
+    ```
+    ```typescript Node.js / TypeScript
+    interface CreateSessionResponse {
+      sessionId: string;
+      sessionUrl: string;
+      expiresAt: number;
+    }
+
+    export async function createSpotSession(args: {
+      customerId: string;
+      offeringCode: string;
+      idempotencyKey: string;
+    }): Promise<CreateSessionResponse> {
+      const response = await fetch(
+        "https://app.spot.insure/api/embedded/v1/sessions",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${process.env.SPOT_EMBEDDED_API_KEY}`,
+            "Content-Type": "application/json",
+            "Idempotency-Key": args.idempotencyKey,
+          },
+          body: JSON.stringify({
+            externalCustomerRef: args.customerId,
+            offeringCode: args.offeringCode,
+            expiresInMinutes: 60,
+          }),
+        },
+      );
+
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => null);
+        throw new Error(
+          `Spot session error (${response.status}): ${errorBody?.error?.code ?? "unknown"}`,
+        );
+      }
+
+      return response.json();
+    }
+    ```
+    </CodeGroup>
+
+    Example `201 Created` response:
+
+    ```json
+    {
+      "sessionId": "j9712a3b4c5d6e7f8g9h0j1k2m",
+      "sessionUrl": "https://app.spot.insure/signup?embeddedSession=9f8e7d6c5b4a3210...",
+      "expiresAt": 1798588800000
+    }
+    ```
+
+    Return only `sessionUrl` (and optionally `expiresAt`) from your backend to the authenticated customer's browser. Treat `sessionUrl` as a bearer capability for starting that customer's application — do not log it to analytics or expose it to third-party scripts.
+  </Step>
+
+  <Step title="Mount the hosted application link in your UI">
+    Load Spot's optional browser link SDK (`https://app.spot.insure/embedded-insurance.js`) and call `SpotInsurance.mount()` with the `sessionUrl` returned by your backend. The SDK validates the URL, appends an unstyled `<a class="spot-insurance-link">` with `referrerPolicy="no-referrer"`, and leaves all styling to your design system.
+
+    ```html
+    <div id="insurance-button"></div>
+    <script src="https://app.spot.insure/embedded-insurance.js"></script>
+    <script>
+      // Fetch sessionUrl from your own authenticated backend endpoint.
+      const mounted = SpotInsurance.mount("#insurance-button", {
+        sessionUrl,
+        label: "Request general liability quotes",
+      });
+
+      // Apply your existing button classes to the mounted <a> element.
+      mounted.element.classList.add("btn", "btn-primary");
+
+      // Call mounted.destroy() when your view unmounts.
+    </script>
+    ```
+
+    When the customer clicks the link, their browser navigates directly to Spot's hosted intake flow (`https://app.spot.insure/signup?embeddedSession=...`), where they verify their email and review their prefilled coverage request.
+  </Step>
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication & idempotency" icon="key-round" href="/embedded-insurance/authentication">
+    Learn key rotation, secret handling, and retry semantics for `409` and `410` responses.
+  </Card>
+  <Card title="Catalog API" icon="book-open" href="/embedded-insurance/catalog-api">
+    Review all fields, CORS headers, and error codes for `/programs/{slug}/offers`.
+  </Card>
+  <Card title="Sessions API" icon="server" href="/embedded-insurance/sessions-api">
+    Review strict body validation, size limits, and the complete error table for `/sessions`.
+  </Card>
+  <Card title="Browser Link SDK" icon="code" href="/embedded-insurance/link-sdk">
+    See React cleanup patterns, CSS styling, and URL validation rules for `SpotInsurance.mount()`.
+  </Card>
+</CardGroup>

@@ -1,0 +1,132 @@
+---
+title: "Authentication and idempotency"
+sidebarTitle: "Authentication"
+description: "Manage server-side Spot Embedded Insurance API keys, enforce secret boundaries, and implement safe idempotent retries."
+---
+
+The Spot Embedded Insurance API splits public catalog reads from authenticated session creation:
+
+- `GET /api/embedded/v1/programs/{slug}/offers` requires **no authentication** and allows cross-origin browser requests (`Access-Control-Allow-Origin: *`).
+- `POST /api/embedded/v1/sessions` requires a **server-side API key** in the `Authorization` header and a unique `Idempotency-Key` header.
+
+## Server-side API keys
+
+API keys are scoped to a single partner program. Each key fixes the program and its approved revenue-share rate — callers cannot override the program or commercial terms in the request body.
+
+### Key format
+
+Keys use the `ei_` prefix followed by 64 lowercase hexadecimal characters:
+
+```text
+ei_<64 lowercase hex characters>
+```
+
+Send the key in the `Authorization` header using the `Bearer` scheme:
+
+```http
+Authorization: Bearer ei_0123456789abcdef...
+```
+
+When a key is created, Spot returns the full secret once and persists only a cryptographic hash (`keyHash`) and an 11-character display prefix (`keyPrefix`, consisting of `ei_` plus the first 8 hex characters) for identification in the [Partner Portal](https://embedded.spot.insure).
+
+### Creating, rotating, and revoking keys
+
+Partner organization administrators manage program credentials in the [Partner Portal](https://embedded.spot.insure) (up to 50 active keys per program):
+
+- **Create**: Issue a new key with a descriptive label (1–80 characters, for example `prod-backend-2026-q4`). Store the returned value immediately in your server secret manager.
+- **Rotate with zero downtime**: Issue a second key for the same program, deploy it to your backend, verify session creation succeeds, and then revoke the old key. Multiple active keys can coexist for the same program during rollout.
+- **Revoke**: Revoking a key takes effect immediately. Subsequent requests using a revoked key receive `401 Unauthorized`.
+
+<Info>
+  Rotating or revoking an API key does not modify your program slug, active offerings, revenue-share terms, or existing idempotency keys.
+</Info>
+
+### Secret storage rules
+
+<Warning>
+  Never expose an `ei_...` API key in browser JavaScript, frontend environment variables (such as `NEXT_PUBLIC_*` or `VITE_*`), mobile app binaries, URL query strings, or iframes.
+</Warning>
+
+Follow these rules in production:
+
+- **Server-to-server only**: Call `POST /api/embedded/v1/sessions` exclusively from your authenticated backend after verifying which customer in your own app is making the request.
+- **No browser CORS on `/sessions`**: The sessions endpoint returns no `Access-Control-Allow-Origin` header, and `OPTIONS /api/embedded/v1/sessions` returns `405 Method Not Allowed`.
+- **No caching**: All API responses include `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
+- **Protect session URLs**: Treat the returned `sessionUrl` as a short-lived bearer capability for that single customer. Pass it only to the authenticated customer's browser and exclude it from server logs, error trackers, and third-party analytics.
+
+## Idempotency
+
+Every `POST /api/embedded/v1/sessions` request requires an `Idempotency-Key` header so your backend can safely retry network timeouts or `503` responses without creating duplicate sessions.
+
+### Key format
+
+`Idempotency-Key` must match this regular expression:
+
+```regex
+^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$
+```
+
+- Length: 1–128 ASCII characters
+- Must start with an ASCII letter or digit
+- Remaining characters may be letters, digits, `.`, `_`, `:`, or `-`
+- Use opaque identifiers (for example, a UUID or a scoped request ID like `cust-482:gl:req-0194`) rather than personal information
+
+### Scoping and retry semantics
+
+Idempotency keys are scoped to your **program** (not to a specific API key). If you rotate API keys, previously recorded idempotency keys remain active for that program.
+
+| Scenario | HTTP status | `error.code` | Behavior |
+|---|---|---|---|
+| New `Idempotency-Key` | `201 Created` | — | Creates a new session and returns `{ sessionId, sessionUrl, expiresAt }`. |
+| Same `Idempotency-Key` + identical effective request while session is still active | `201 Created` | — | Returns the original `sessionId`, `sessionUrl`, and `expiresAt`. **Does not extend `expiresAt`.** |
+| Same `Idempotency-Key` + different `externalCustomerRef`, different resolved offering, or different `expiresInMinutes` | `409 Conflict` | `idempotency_conflict` | Rejected. Generate a new `Idempotency-Key` for a different request. |
+| Same `Idempotency-Key` + identical request after `expiresAt` has passed | `410 Gone` | `expired` | Rejected. Generate a new `Idempotency-Key` to issue a fresh session. |
+| Transient failure (`503 Service Unavailable`) or network timeout | `503` / timeout | `unavailable` | Retry the exact same payload and `Idempotency-Key` with exponential backoff. |
+
+<Note>
+  Spot compares the resolved offering ID, `externalCustomerRef`, and effective lifetime in minutes (`expiresInMinutes`, defaulting to `60`). Sending `offeringCode` on the first request and the matching `offeringId` for that same offering on a retry resolves to the same offering; changing to a different offering or changing `expiresInMinutes` returns `409 Conflict`.
+</Note>
+
+### Recommended retry pattern
+
+```typescript
+import crypto from "node:crypto";
+
+export async function issueSessionWithRetry(args: {
+  externalCustomerRef: string;
+  offeringCode: string;
+  expiresInMinutes?: number;
+}) {
+  // Generate one key per logical user action, then reuse it across retries.
+  const idempotencyKey = `sess_${crypto.randomUUID()}`;
+  const payload = JSON.stringify({
+    externalCustomerRef: args.externalCustomerRef,
+    offeringCode: args.offeringCode,
+    expiresInMinutes: args.expiresInMinutes ?? 60,
+  });
+
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await fetch("https://app.spot.insure/api/embedded/v1/sessions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.SPOT_EMBEDDED_API_KEY}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: payload,
+    });
+
+    if (res.status === 201) {
+      return res.json();
+    }
+
+    // Only retry transient 503 responses with the same Idempotency-Key.
+    if (res.status !== 503 || attempt === 3) {
+      const body = await res.json().catch(() => null);
+      throw new Error(`Spot API ${res.status}: ${body?.error?.code ?? "error"}`);
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** (attempt - 1)));
+  }
+}
+```

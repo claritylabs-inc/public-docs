@@ -1,55 +1,40 @@
-# Mintlify Starter Kit
+# Public Developer Documentation
 
-Use the starter kit to get your docs deployed and ready to customize.
+Mintlify documentation site for [Tools for Enlightenment](https://toolsforenlightenment.org) and [Spot](https://spot.insure), served at `https://toolsforenlightenment.org/docs` and `https://spot.insure/docs`.
 
-Click the green **Use this template** button at the top of this repo to copy the Mintlify starter kit. The starter kit contains examples with
+## Contents
 
-- Guide pages
-- Navigation
-- Customizations
-- API reference pages
-- Use of popular components
+- **`embedded-insurance/`** — Spot Embedded Insurance API documentation (`GET /api/embedded/v1/programs/{slug}/offers`, `POST /api/embedded/v1/sessions`), browser link SDK (`embedded-insurance.js`), attribution and reporting, and OpenAPI 3.1.0 specification (`embedded-insurance/openapi.yaml`).
+- **`cl-sync/`** — `@claritylabs/cl-sync` local-first browser sync library for React and Convex.
+- **`cl-pipelines/`** — `@claritylabs/cl-pipelines` typed phase runner and crash-safe agent loop.
+- **`docs.json`** — Mintlify navigation, theme, SEO, and site configuration.
+- **`index.mdx`** — Documentation landing page.
 
-**[Follow the full quickstart guide](https://starter.mintlify.com/quickstart)**
+## Local development
 
-## AI-assisted writing
-
-Set up your AI coding tool to work with Mintlify:
+Install the [Mintlify CLI](https://www.npmjs.com/package/mint):
 
 ```bash
-npx skills add https://mintlify.com/docs
-```
-
-This command installs Mintlify's documentation skill for your configured AI tools like Claude Code, Cursor, Windsurf, and others. The skill includes component reference, writing standards, and workflow guidance.
-
-See the [AI tools guides](/ai-tools) for tool-specific setup.
-
-## Development
-
-Install the [Mintlify CLI](https://www.npmjs.com/package/mint) to preview your documentation changes locally. To install, use the following command:
-
-```
 npm i -g mint
 ```
 
-Run the following command at the root of your documentation, where your `docs.json` is located:
+Run the local preview server from the repository root:
 
-```
+```bash
 mint dev
 ```
 
-View your local preview at `http://localhost:3000`.
+Preview the site at `http://localhost:3000`.
 
-## Publishing changes
+## Validation
 
-Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app) to propagate changes from your repo to your deployment. Changes are deployed to production automatically after pushing to the default branch.
+Check internal links and build validity before opening a pull request:
 
-## Need help?
+```bash
+mint broken-links
+mint validate
+```
 
-### Troubleshooting
+## Deployment
 
-- If your dev environment isn't running: Run `mint update` to ensure you have the most recent version of the CLI.
-- If a page loads as a 404: Make sure you are running in a folder with a valid `docs.json`.
-
-### Resources
-- [Mintlify documentation](https://mintlify.com/docs)
+Changes merged to `main` are deployed automatically by the Mintlify GitHub integration.
