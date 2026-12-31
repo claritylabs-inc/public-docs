@@ -1,0 +1,159 @@
+---
+title: "Quickstart"
+sidebarTitle: "Quickstart"
+description: "Create a Spot Partner API key and connect your brokerage via Broker MCP or the v1 REST API and signed webhooks."
+---
+
+Go from Partner Portal sign-in to a working AI agent or backend integration in four steps.
+
+## Prerequisites
+
+- A Spot brokerage account with access to the [Partner Portal](https://partner.spot.insure)
+- Administrator role in your brokerage organization to create API keys and webhook endpoints
+
+## Setup
+
+<Steps>
+  <Step title="Open Partner Portal developer settings">
+    Sign in to [https://partner.spot.insure/broker/developers](https://partner.spot.insure/broker/developers). From the portal home screen, you can also navigate to **Your firm** → **API, Webhooks & MCP**.
+  </Step>
+
+  <Step title="Accept Spot's broker terms (first time only)">
+    If your brokerage has not yet accepted the current broker terms, follow the banner link to [https://partner.spot.insure/broker-terms](https://partner.spot.insure/broker-terms) and complete acceptance.
+
+    You can inspect your firm profile, update appetite, list requests, and configure webhooks before accepting terms. Reading full submission packets, downloading packet files, messaging, responding, and submitting quotes require accepted terms and return `403 terms_required` until accepted.
+  </Step>
+
+  <Step title="Create a Partner API key">
+    In **API Keys**, click **Create API key**, enter a descriptive label (for example, `prod-underwriting-integration` or `claude-broker-mcp`), and select **Read & write** (or **Read only** if you only want read access).
+
+    Copy the full `brk_...` key immediately and store it in your secret manager or shell environment as `SPOT_PARTNER_API_KEY`. Spot stores only a cryptographic hash and a 12-character display prefix, so the full secret is shown once.
+
+    ```bash
+    export SPOT_PARTNER_API_KEY="brk_your_64_hex_character_key"
+    ```
+
+    <Warning>
+      Keep `SPOT_PARTNER_API_KEY` on your server or local developer machine. Never embed it in browser JavaScript, public repositories, or client-side bundles.
+    </Warning>
+  </Step>
+
+  <Step title="Connect via Broker MCP or the REST API">
+    Choose the workflow that matches how your team works:
+
+    <Tabs>
+      <Tab title="Option A: Broker MCP (Claude / Cursor)">
+        Connect **Claude Code** to the Spot Broker MCP server with a single command:
+
+        ```bash
+        claude mcp add --transport http spot-partner https://partner.spot.insure/mcp \
+          --header "Authorization: Bearer $SPOT_PARTNER_API_KEY"
+        ```
+
+        For **Claude Desktop** or **Cursor**, add the server to your MCP JSON configuration:
+
+        ```json
+        {
+          "mcpServers": {
+            "spot-partner": {
+              "url": "https://partner.spot.insure/mcp",
+              "headers": {
+                "Authorization": "Bearer brk_your_64_hex_character_key"
+              }
+            }
+          }
+        }
+        ```
+
+        Then prompt your agent:
+
+        ```text
+        List my open Spot quote requests, open the newest submission packet, summarize the coverage needs and attached files, and draft any missing underwriting questions before sending.
+        ```
+
+        See the [Broker MCP guide](/partner-api/mcp) for OAuth setup and all 14 MCP tools.
+      </Tab>
+
+      <Tab title="Option B: REST API & Webhooks">
+        **1. Register a webhook endpoint** to receive signed events when new submissions arrive:
+
+        ```bash
+        curl -X POST https://partner.spot.insure/api/partner/v1/webhooks \
+          -H "Authorization: Bearer $SPOT_PARTNER_API_KEY" \
+          -H "Content-Type: application/json" \
+          --data '{
+            "url": "https://brokerage.example.com/webhooks/spot",
+            "description": "Production intake receiver",
+            "events": [
+              "request.sent",
+              "request.message.received",
+              "request.updated",
+              "quote.selected",
+              "payment.requested",
+              "request.closed"
+            ]
+          }'
+        ```
+
+        Save the returned `whsec_...` signing secret (shown once) to verify incoming requests with Standard Webhooks.
+
+        **2. List open submissions and fetch a full submission packet:**
+
+        ```bash
+        # List open quote requests
+        curl https://partner.spot.insure/api/partner/v1/requests \
+          -H "Authorization: Bearer $SPOT_PARTNER_API_KEY"
+
+        # Fetch the full packet for an outreachId
+        curl https://partner.spot.insure/api/partner/v1/requests/$OUTREACH_ID \
+          -H "Authorization: Bearer $SPOT_PARTNER_API_KEY"
+        ```
+
+        **3. Mark the request as in progress and ask an underwriting question:**
+
+        ```bash
+        curl -X POST https://partner.spot.insure/api/partner/v1/requests/$OUTREACH_ID/respond \
+          -H "Authorization: Bearer $SPOT_PARTNER_API_KEY" \
+          -H "Content-Type: application/json" \
+          --data '{
+            "status": "working",
+            "reason": "Reviewing loss runs and submitting to two A-rated markets."
+          }'
+
+        curl -X POST https://partner.spot.insure/api/partner/v1/requests/$OUTREACH_ID/messages \
+          -H "Authorization: Bearer $SPOT_PARTNER_API_KEY" \
+          -H "Content-Type: application/json" \
+          --data '{
+            "body": "Can you confirm the applicant'\''s projected 12-month revenue and whether they use subcontractors?"
+          }'
+        ```
+
+        **4. Upload your quote PDF:**
+
+        ```bash
+        curl -X POST https://partner.spot.insure/api/partner/v1/requests/$OUTREACH_ID/quotes \
+          -H "Authorization: Bearer $SPOT_PARTNER_API_KEY" \
+          -F "file=@./acme-cgl-quote.pdf;type=application/pdf" \
+          -F "note=Bindable CGL quote valid for 30 days. Subject to signed TRIA election."
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication & scopes" icon="key-round" href="/partner-api/authentication">
+    Review `read` vs `write` scopes, zero-downtime key rotation, and `403 terms_required` handling.
+  </Card>
+  <Card title="Requests & Firm API" icon="server" href="/partner-api/requests-api">
+    Explore every REST endpoint, query filter, file download option, and error code.
+  </Card>
+  <Card title="Signed Webhooks" icon="webhook" href="/partner-api/webhooks">
+    Verify `webhook-signature` headers in TypeScript or Python and handle retries and secret rotation.
+  </Card>
+  <Card title="Broker MCP server" icon="bot" href="/partner-api/mcp">
+    Review all 14 MCP tools, annotations, and ready-to-use underwriting prompt workflows.
+  </Card>
+</CardGroup>

@@ -1,0 +1,86 @@
+---
+title: "Authentication and scopes"
+sidebarTitle: "Authentication"
+description: "Authenticate against the Spot Partner REST API and Broker MCP server using scoped brk_ API keys or OAuth 2.1, manage key rotation, and handle broker terms acceptance."
+---
+
+All endpoints under `https://partner.spot.insure/api/partner/v1` require a Partner API key (`brk_...`). The Broker MCP server at `https://partner.spot.insure/mcp` accepts both Partner API keys and interactive OAuth 2.1 tokens for broker users.
+
+## Partner API keys (`brk_...`)
+
+Partner API keys are scoped to a single brokerage organization. Actions taken with an API key are attributed to your brokerage and to an active user in your organization (defaulting to the administrator who created the key).
+
+### Key format
+
+Keys begin with `brk_` followed by 64 lowercase hexadecimal characters:
+
+```text
+brk_<64 lowercase hex characters>
+```
+
+Send the key in the `Authorization` header with the `Bearer` scheme:
+
+```http
+Authorization: Bearer brk_0123456789abcdef...
+```
+
+When a key is issued, Spot returns the full secret once and stores only its SHA-256 hash (`keyHash`) and a 12-character display prefix (`keyPrefix`, consisting of `brk_` plus the first 8 hex characters) for identification in [Partner Portal developer settings](https://partner.spot.insure/broker/developers). Spot updates `lastUsedAt` when a key is used (throttled to once every 5 minutes).
+
+### Scopes (`read` vs `write`)
+
+Each API key is granted a non-empty subset of `["read", "write"]`:
+
+| Scope | Permitted REST endpoints | Permitted Broker MCP tools |
+|---|---|---|
+| `read` | `GET /firm`, `GET /requests`, `GET /requests/{outreachId}`, `GET /requests/{outreachId}/files/{fileItemId}`, `GET /requests/{outreachId}/messages`, `GET /webhooks`, `GET /webhooks/{webhookId}/deliveries` | All 7 read-only tools (`list_partner_requests`, `get_partner_request`, `get_partner_file_download_url`, `list_partner_messages`, `get_partner_firm_profile`, `list_partner_webhooks`, `list_partner_webhook_deliveries`) |
+| `write` | All `read` endpoints plus `PATCH /firm/appetite`, `POST /requests/{outreachId}/messages`, `POST /requests/{outreachId}/respond`, `POST /requests/{outreachId}/quotes`, `POST /webhooks`, `PATCH /webhooks/{webhookId}`, `DELETE /webhooks/{webhookId}`, `POST /webhooks/{webhookId}/test` | All 7 read tools plus all 7 write tools (`send_partner_message`, `respond_to_partner_request`, `submit_partner_quote`, `update_partner_appetite`, `create_partner_webhook`, `delete_partner_webhook`, `test_partner_webhook`) |
+
+<Info>
+  Granting `write` implicitly allows read operations. Calling a write endpoint with a read-only key returns `403 Forbidden` with `error.code: "insufficient_scope"`. On Broker MCP, read-only keys omit write tools from `tools/list` and reject write tool calls.
+</Info>
+
+### Creating, rotating, and revoking keys
+
+Brokerage administrators manage API keys at [https://partner.spot.insure/broker/developers](https://partner.spot.insure/broker/developers) (up to **50 active keys** per brokerage):
+
+- **Create**: Click **Create API key**, enter a label (1–80 characters, such as `prod-ams-sync`), and select **Read & write** or **Read only**. Copy the returned `brk_...` secret immediately.
+- **Rotate with zero downtime**: Create a second key, deploy it to your server or MCP client configuration, confirm requests succeed, and then revoke the old key. Multiple active keys can run side by side during rollout.
+- **Revoke**: Click **Revoke** and confirm. Revocation takes effect immediately; subsequent REST and MCP calls using that key receive `401 Unauthorized`.
+
+<Warning>
+  Never expose a `brk_...` API key in browser JavaScript, frontend environment variables (such as `NEXT_PUBLIC_*` or `VITE_*`), mobile app binaries, or public repositories. Every `/api/partner/v1/*` response sets `Cache-Control: no-store` and `X-Robots-Tag: noindex`, omits browser CORS headers, and returns `405 Method Not Allowed` for `OPTIONS` preflights.
+</Warning>
+
+## Broker terms requirement (`403 terms_required`)
+
+Before accessing client submission data, your brokerage must accept Spot's current broker terms at `https://partner.spot.insure/broker-terms`.
+
+| Allowed before terms acceptance | Requires accepted terms (`403 terms_required` otherwise) |
+|---|---|
+| `GET /firm` (includes `hasAcceptedTerms` and `termsUrl`) | `GET /requests/{outreachId}` |
+| `PATCH /firm/appetite` | `GET /requests/{outreachId}/files/{fileItemId}` |
+| `GET /requests` (returns summaries plus `hasAcceptedTerms`) | `GET /requests/{outreachId}/messages` |
+| `GET /webhooks`, `POST /webhooks`, `PATCH /webhooks/{webhookId}`, `DELETE /webhooks/{webhookId}`, `POST /webhooks/{webhookId}/test`, `GET /webhooks/{webhookId}/deliveries` | `POST /requests/{outreachId}/messages`, `POST /requests/{outreachId}/respond`, `POST /requests/{outreachId}/quotes` |
+
+When an endpoint requires terms acceptance, the API returns `403 Forbidden` with a direct `termsUrl`:
+
+```json
+{
+  "error": {
+    "code": "terms_required",
+    "message": "Accept Spot's broker terms at https://partner.spot.insure/broker-terms before accessing submission details.",
+    "termsUrl": "https://partner.spot.insure/broker-terms"
+  }
+}
+```
+
+## Authentication for Broker MCP (`https://partner.spot.insure/mcp`)
+
+The Broker MCP server supports two authentication methods on the same URL (`https://partner.spot.insure/mcp`):
+
+1. **Bearer API key (`brk_...`)** — Recommended for Claude Code, Cursor, local scripts, and backend agents. Pass `Authorization: Bearer brk_...` directly in your MCP client config. No browser OAuth flow is required, and scopes match the API key (`read` or `read` + `write`).
+2. **OAuth 2.1 (interactive browser sign-in)** — Supported for MCP clients that implement OAuth discovery (`/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`). When a member of a broker organization completes OAuth sign-in, Spot automatically binds their MCP session to the Broker MCP tool catalog.
+
+<Note>
+  Broker principals — whether authenticated with a `brk_...` API key or a broker OAuth token — have access exclusively to the Broker MCP tool catalog and cannot invoke client or operator tools.
+</Note>

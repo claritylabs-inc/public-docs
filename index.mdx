@@ -1,10 +1,10 @@
 ---
 title: "Developer documentation"
 sidebarTitle: "Overview"
-description: "Spot Embedded Insurance API documentation and open-source TypeScript SDKs for local-first sync and durable workflow execution."
+description: "Spot Embedded Insurance API, Spot Partner (Broker) API & MCP documentation, and open-source TypeScript SDKs for local-first sync and durable workflow execution."
 ---
 
-Build commercial insurance quote flows directly into your SaaS product with the **Spot Embedded Insurance API**, or use our open-source TypeScript packages published under the `@claritylabs` scope on npm.
+Build commercial insurance quote flows directly into your SaaS product with the **Spot Embedded Insurance API**, integrate your brokerage or carrier workflow with the **Spot Partner API, Webhooks & Broker MCP**, or use our open-source TypeScript packages published under the `@claritylabs` scope on npm.
 
 ## Spot Embedded Insurance
 
@@ -20,8 +20,27 @@ Offer approved commercial insurance coverage requests inside your product with a
   <Card title="Sessions API" icon="server" href="/embedded-insurance/sessions-api">
     Create expiring hosted application sessions from your backend with strict validation and idempotency.
   </Card>
-  <Card title="Partner Portal" icon="external-link" href="https://embedded.spot.insure">
+  <Card title="Embedded Portal" icon="external-link" href="https://embedded.spot.insure">
     Manage program API keys, inspect attributed sessions, and review revenue-share ledger entries.
+  </Card>
+</CardGroup>
+
+## Spot Partner API & MCP
+
+Receive commercial insurance submissions, download released underwriting packets, exchange messages, submit quote PDFs, and subscribe to signed webhooks via REST API or the Broker MCP server.
+
+<CardGroup cols={2}>
+  <Card title="Partner API overview" icon="briefcase" href="/partner-api/index">
+    Connect brokerage portals, underwriting tools, or AI agents to Spot submissions.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/partner-api/quickstart">
+    Create a `brk_...` API key and connect via Broker MCP or the v1 REST API and webhooks.
+  </Card>
+  <Card title="Broker MCP server" icon="bot" href="/partner-api/mcp">
+    Connect Claude Code, Claude Desktop, Cursor, or any Streamable HTTP MCP client to `partner.spot.insure/mcp`.
+  </Card>
+  <Card title="Partner Portal" icon="external-link" href="https://partner.spot.insure">
+    Manage broker API keys, configure Standard Webhooks endpoints, and review active submissions.
   </Card>
 </CardGroup>
 
