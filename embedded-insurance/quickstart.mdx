@@ -4,8 +4,6 @@ sidebarTitle: "Quickstart"
 description: "Integrate Spot Embedded Insurance in four steps: create an API key, fetch active offerings, issue a server session, and mount the hosted application link."
 ---
 
-This guide walks through an end-to-end integration from Partner Portal setup to rendering a hosted quote-request link in your application.
-
 ## Prerequisites
 
 - An active partner program provisioned with Spot and access to the [Partner Portal](https://embedded.spot.insure)
@@ -26,7 +24,7 @@ This guide walks through an end-to-end integration from Partner Portal setup to 
   </Step>
 
   <Step title="Fetch your active offerings">
-    Call the public catalog endpoint to retrieve your program's active offerings. Because this endpoint is public and sends `Access-Control-Allow-Origin: *`, you can call it from either your browser or your server.
+    Fetch active offerings from the public catalog endpoint. It requires no authentication and sends `Access-Control-Allow-Origin: *`, so you can call it from a browser or backend.
 
     <CodeGroup>
     ```bash curl
@@ -158,7 +156,7 @@ This guide walks through an end-to-end integration from Partner Portal setup to 
   </Step>
 
   <Step title="Mount the hosted application link in your UI">
-    Load Spot's optional browser link SDK (`https://app.spot.insure/embedded-insurance.js`) and call `SpotInsurance.mount()` with the `sessionUrl` returned by your backend. The SDK validates the URL, appends an unstyled `<a class="spot-insurance-link">` with `referrerPolicy="no-referrer"`, and leaves all styling to your design system.
+    Load the optional browser link SDK (`https://app.spot.insure/embedded-insurance.js`) and call `SpotInsurance.mount()` with the `sessionUrl` from your backend. The SDK validates the URL and appends an unstyled `<a class="spot-insurance-link">` with `referrerPolicy="no-referrer"`.
 
     ```html
     <div id="insurance-button"></div>
@@ -177,7 +175,7 @@ This guide walks through an end-to-end integration from Partner Portal setup to 
     </script>
     ```
 
-    When the customer clicks the link, their browser navigates directly to Spot's hosted intake flow (`https://app.spot.insure/signup?embeddedSession=...`), where they verify their email and review their prefilled coverage request.
+    Clicking the link navigates to Spot's hosted intake flow (`https://app.spot.insure/signup?embeddedSession=...`), where the customer verifies their email and reviews the prefilled coverage request.
   </Step>
 </Steps>
 
@@ -185,15 +183,15 @@ This guide walks through an end-to-end integration from Partner Portal setup to 
 
 <CardGroup cols={2}>
   <Card title="Authentication & idempotency" icon="key-round" href="/embedded-insurance/authentication">
-    Learn key rotation, secret handling, and retry semantics for `409` and `410` responses.
+    Rotate keys, store secrets safely, and handle `409` and `410` retry responses.
   </Card>
   <Card title="Catalog API" icon="book-open" href="/embedded-insurance/catalog-api">
-    Review all fields, CORS headers, and error codes for `/programs/{slug}/offers`.
+    Inspect response fields, CORS headers, and error codes for `/programs/{slug}/offers`.
   </Card>
   <Card title="Sessions API" icon="server" href="/embedded-insurance/sessions-api">
-    Review strict body validation, size limits, and the complete error table for `/sessions`.
+    Inspect request validation rules, payload limits, and error codes for `/sessions`.
   </Card>
-  <Card title="Browser Link SDK" icon="code" href="/embedded-insurance/link-sdk">
-    See React cleanup patterns, CSS styling, and URL validation rules for `SpotInsurance.mount()`.
+  <Card title="Browser link SDK" icon="code" href="/embedded-insurance/link-sdk">
+    Review React cleanup patterns, CSS styling, and URL validation rules for `SpotInsurance.mount()`.
   </Card>
 </CardGroup>

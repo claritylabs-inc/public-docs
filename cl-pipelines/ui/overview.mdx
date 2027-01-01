@@ -1,12 +1,10 @@
 ---
-title: "Headless UI Components for Pipeline Status and Retries"
+title: "Headless UI components"
 sidebarTitle: "Overview"
-description: "Ship pipeline status, progress logs, and retry buttons using headless React 18+ components from @claritylabs/cl-pipelines/ui with full styling control."
+description: "Display pipeline status, progress logs, and retry buttons with headless React 18+ components from @claritylabs/cl-pipelines/ui."
 ---
 
-`@claritylabs/cl-pipelines/ui` ships headless UI primitives for displaying pipeline job status in your React application. "Headless" means no bundled styles, no design tokens, and no CSS — you bring your own Tailwind classes, CSS modules, or styled-components. The components provide the structure, accessibility attributes, and data attributes you need to target with any styling approach.
-
-All components require React 18 or later.
+`@claritylabs/cl-pipelines/ui` provides unstyled React 18+ components for pipeline status, progress logs, and retries. They render semantic HTML with `data-*` attributes and accept `className` props so you can style them with Tailwind, CSS modules, or any CSS system.
 
 ## Installation
 
@@ -39,7 +37,7 @@ Every component exposes `data-*` attributes so you can target them from CSS with
 
 ## Visibility behavior
 
-`StatusBanner.Root` renders `null` when `status` is `"idle"`, `"complete"`, or `undefined`. You don't need to write conditional rendering logic — just always render the component and let it manage its own visibility:
+`StatusBanner.Root` renders `null` when `status` is `"idle"`, `"complete"`, or `undefined`. Render it unconditionally and let it manage visibility:
 
 ```tsx
 // ✅ No conditional needed
@@ -54,8 +52,6 @@ Every component exposes `data-*` attributes so you can target them from CSS with
 ```
 
 ## Basic usage example
-
-The following shows a complete pipeline status widget using all three components together:
 
 ```tsx
 import { StatusBanner, ProgressLog, RetryButtons } from "@claritylabs/cl-pipelines/ui";
@@ -106,5 +102,5 @@ function PipelineWidget({ jobId }) {
 ```
 
 <Tip>
-  See the [Components reference](/cl-pipelines/ui/components) for the full prop API for each component, including custom render functions for buttons and log entries.
+  See [UI component reference](/cl-pipelines/ui/components) for all props, including custom render functions for buttons and log entries.
 </Tip>

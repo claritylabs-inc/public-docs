@@ -1,12 +1,12 @@
 ---
-title: "CL Sync Core Concepts: Store, Scope, and Outbox"
+title: "CL Sync core concepts"
 sidebarTitle: "Concepts"
-description: "Understand how CL Sync scopes data per user, manages collections, runs optimistic mutations, and survives page reloads with a durable outbox."
+description: "How CL Sync scopes data per user, manages collections, runs optimistic mutations, and persists pending writes in a durable outbox."
 ---
 
 ## Scope
 
-Every store is tied to a **scope** — a set of identifiers that uniquely describe the current session context:
+Every store takes a **scope** — identifiers that isolate the current session:
 
 ```typescript
 interface SyncScope {
@@ -27,7 +27,7 @@ createScopeKey({ appId: "my-app", environment: "prod", userId: "u-1", orgId: "o-
 ```
 
 <Note>
-  If `environment` is omitted, its segment defaults to `"default"`. If `userId` is omitted it defaults to `"anonymous"`, and if `orgId` is omitted it defaults to `"none"`. For single-user apps without auth, omitting both is fine.
+  Omitted segments default to `"default"` (`environment`), `"anonymous"` (`userId`), and `"none"` (`orgId`). Single-user apps without auth can omit `userId` and `orgId`.
 </Note>
 
 ## Collections
@@ -46,16 +46,14 @@ interface CollectionDefinition<TRecord, TArgs = unknown> {
 }
 ```
 
-Key behaviors:
-
 - **`persist`** — set to `false` to keep records in memory only (useful for transient UI state).
 - **`deriveKey`** — turns query arguments into a stable cache key. Records fetched for `{ orgId: "org-1" }` are stored independently from records for `{ orgId: "org-2" }`.
-- **`redactBeforePersist`** — called before writing to IndexedDB. Return a sanitized copy to strip sensitive fields, or `null` to skip persistence for that record entirely.
-- **`staleMs`** — marks a collection state as stale after this many milliseconds, signalling that a fresh server fetch is needed.
+- **`redactBeforePersist`** — called before writing to IndexedDB. Return a sanitized copy to strip sensitive fields, or `null` to skip persistence for that record.
+- **`staleMs`** — marks a collection state as stale after this many milliseconds, signaling that a fresh server fetch is needed.
 
 ## SyncStore
 
-The `SyncStore` is the central object. You create it once with `createSyncStore` and share it across your component tree via `SyncProvider`. Its main responsibilities are:
+Create one `SyncStore` with `createSyncStore` and share it across your component tree via `SyncProvider`:
 
 | Responsibility | Methods |
 |---|---|
@@ -70,7 +68,7 @@ Calling `store.hydrate()` loads all persisted records from IndexedDB, runs any p
 
 ## Outbox
 
-The **outbox** is CL Sync's durability mechanism. Every time you call `store.enqueueMutation()`, the following happens in order:
+The **outbox** persists pending mutations in IndexedDB. Calling `store.enqueueMutation()` runs three steps in order:
 
 1. The mutation's `reducer` runs immediately, applying an optimistic local state change.
 2. The mutation arguments are written to the outbox table in IndexedDB.
@@ -95,7 +93,7 @@ interface OutboxItem<TArgs> {
 On the next page load, `store.hydrate()` restores pending outbox items. After registering your mutation definitions, call `store.flushPendingMutations()` to retry them.
 
 <Warning>
-  Registering mutations before calling `flushPendingMutations` is essential. Any outbox item whose `mutation` name doesn't match a registered definition is skipped with `reason: "missing_definition"`.
+  Register mutations before calling `flushPendingMutations`. Any outbox item whose `mutation` name doesn't match a registered definition is skipped with `reason: "missing_definition"`.
 </Warning>
 
 ## SyncStatus
@@ -133,7 +131,7 @@ defineMutation({
 });
 ```
 
-CL Sync does not automatically roll back optimistic changes — you control the rollback in `onReject`. This keeps the library simple and predictable while giving you full flexibility over conflict resolution.
+CL Sync does not automatically roll back optimistic changes — implement rollback and conflict resolution in `onReject`.
 
 ## Persistence modes
 

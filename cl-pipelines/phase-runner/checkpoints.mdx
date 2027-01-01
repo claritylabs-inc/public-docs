@@ -1,10 +1,10 @@
 ---
-title: "Checkpoints: When State Is Written, Cleared, and Resumed"
+title: "Checkpoints"
 sidebarTitle: "Checkpoints"
-description: "Learn exactly when cl-pipelines writes, updates, and clears checkpoints, and how retryMode controls whether a resumed job loads or discards saved state."
+description: "When cl-pipelines writes, updates, and clears checkpoints, and how retryMode controls resume behavior."
 ---
 
-Checkpoints are the mechanism that makes `cl-pipelines` crash-safe. Every checkpoint is a small serialized record stored by your `StorageAdapter`. When a phase completes or explicitly saves progress, the library writes a new checkpoint. When the pipeline finishes, it clears it. Saved checkpoints survive process restarts when your storage adapter persists them. Work performed after the last checkpoint may run again on retry.
+A checkpoint is a serialized snapshot stored by your `StorageAdapter`. `cl-pipelines` writes a checkpoint when a phase completes or calls `ctx.saveState()`, and clears it when the pipeline finishes. Saved checkpoints survive restarts when your storage adapter persists them; work performed after the last checkpoint may run again on retry.
 
 ## Checkpoint shape
 
@@ -29,7 +29,7 @@ The `nextPhase` field is the lookup key `advancePhase` uses to find the right `P
 | Phase returns `{ kind: "done" }` | Checkpoint is **cleared** (set to `null`) |
 
 <Note>
-  When `ctx.saveState(state)` is called, `nextPhase` is set to the **current** phase name — not the next one. This ensures that a crash re-enters the same phase, not skips ahead to the next one.
+  When `ctx.saveState(state)` is called, `nextPhase` is set to the **current** phase name — not the next one. A crash then re-enters the same phase instead of skipping ahead.
 </Note>
 
 ## When checkpoints are cleared
@@ -55,7 +55,7 @@ When you call `runPipeline` on a job that already has a checkpoint, `retryMode` 
     });
     ```
 
-    This is the right default. Use it for your "Retry" button.
+    This is the right default. Use it for your **Retry** button.
   </Tab>
   <Tab title="full">
     The existing checkpoint is discarded entirely. The pipeline restarts from `initialPhase` (or `phases[0]`) with `initialState`. All previous progress is lost.
@@ -71,13 +71,13 @@ When you call `runPipeline` on a job that already has a checkpoint, `retryMode` 
     });
     ```
 
-    Use this when state has become corrupt, when `initialState` has materially changed, or when the user explicitly wants to start over. Label this button "Start over" or "Reset and retry" — not just "Retry".
+    Use this when state has become corrupt, when `initialState` has materially changed, or when the user explicitly wants to start over. Label this button **Start over** or **Reset and retry**, not **Retry**.
   </Tab>
 </Tabs>
 
 ## Resume example: wiring a retry button
 
-The following shows how you might hook `runPipeline` to a "Retry" button in your application. Because `runPipeline` only writes to storage and enqueues a scheduler event, it's safe to call directly from a UI action or mutation handler:
+Wire a **Retry** button directly to `runPipeline`:
 
 ```typescript
 import { runPipeline } from "@claritylabs/cl-pipelines";

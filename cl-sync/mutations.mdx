@@ -1,10 +1,10 @@
 ---
-title: "Durable Mutations and Optimistic Updates"
+title: "Durable mutations and optimistic updates"
 sidebarTitle: "Mutations"
-description: "Define durable mutations with optimistic local reducers, server flush functions, and ack/reject handlers for full control over sync state."
+description: "Define durable mutations with optimistic local reducers, server flush functions, and ack or reject handlers."
 ---
 
-Mutations in CL Sync are the mechanism for making changes that need to reach both the local cache and a remote server. Every mutation is written to a durable outbox in IndexedDB before the network call goes out, so your changes survive browser crashes, network drops, and page reloads. A `reducer` applies the change optimistically so your UI responds instantly.
+Mutations update the local cache and sync changes to a remote server. CL Sync writes each mutation to an IndexedDB outbox before the network call so pending writes survive crashes, network drops, and page reloads, while an optional `reducer` updates local state immediately.
 
 ## Mutation lifecycle
 
@@ -72,7 +72,7 @@ const updatePolicy = defineMutation<
 </ParamField>
 
 <ParamField path="onReject" type="(store: SyncStore, args: TArgs, error: unknown, clientMutationId: string) => void">
-  Called when `flush` throws. Implement rollback logic here. CL Sync does not automatically revert optimistic changes — you are in full control of conflict resolution.
+  Called when `flush` throws. CL Sync does not automatically revert optimistic changes; implement rollback and conflict resolution here.
 </ParamField>
 
 ## Enqueuing mutations
@@ -100,7 +100,7 @@ You can pass an explicit `clientMutationId` as the third argument to `enqueueMut
 
 ## Outbox and durability
 
-Mutations persist in IndexedDB until they are either flushed successfully or explicitly removed. Each outbox entry carries full replay metadata:
+Mutations persist in IndexedDB until they are flushed or explicitly removed. Each outbox entry stores replay metadata:
 
 ```typescript
 interface OutboxItem<TArgs> {
@@ -146,7 +146,7 @@ await store.flushPendingMutations({
 ```
 
 <Tip>
-  Use `predicate` to implement exponential back-off — skip items whose `attempts` count exceeds your retry budget or whose `lastError` indicates a non-retriable server error (e.g., `400 Bad Request`).
+  Use `predicate` to implement exponential backoff — skip items whose `attempts` count exceeds your retry budget or whose `lastError` indicates a non-retriable server error (e.g., `400 Bad Request`).
 </Tip>
 
 ## Deduplication with `clientMutationId`

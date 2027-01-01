@@ -4,12 +4,12 @@ sidebarTitle: "Overview"
 description: "Receive commercial insurance submissions, download underwriting packets, exchange messages, submit quote PDFs, and subscribe to signed webhooks via REST API or the Broker MCP server."
 ---
 
-The Spot Partner API lets insurance brokerages, wholesalers, MGAs, and carriers integrate Spot quote requests into their own agency management systems, internal portals, underwriting pipelines, or AI agents.
+The Spot Partner API lets insurance brokerages, wholesalers, MGAs, and carriers integrate Spot quote requests into their agency management systems, internal portals, underwriting pipelines, or AI agents.
 
 Every integration runs against your brokerage's isolated workspace on `https://partner.spot.insure` using scoped `brk_...` API keys, Standard Webhooks signed event delivery, or the Broker MCP server.
 
 <Tip title="Building with Claude or an AI agent?">
-  Feed the complete documentation directly into Claude, Cursor, or another coding agent at [https://spot.insure/docs/llms-full.txt](https://spot.insure/docs/llms-full.txt), connect directly to the live [Broker MCP server](https://spot.insure/docs/partner-api/mcp) (`https://partner.spot.insure/mcp`), or create your API key and copy the ready-to-paste setup snippets in [Partner Portal developer settings](https://partner.spot.insure/broker/developers).
+  Load the full documentation into Claude, Cursor, or another coding agent via [llms-full.txt](https://spot.insure/docs/llms-full.txt), connect to the [Broker MCP server](/partner-api/mcp) (`https://partner.spot.insure/mcp`), or create an API key and copy setup snippets from [Partner Portal developer settings](https://partner.spot.insure/broker/developers).
 </Tip>
 
 <CardGroup cols={2}>
@@ -19,23 +19,23 @@ Every integration runs against your brokerage's isolated workspace on `https://p
   <Card title="Partner Portal" icon="building-2" href="https://partner.spot.insure/broker/developers">
     Create API keys, register webhook endpoints, inspect delivery logs, and copy MCP snippets.
   </Card>
-  <Card title="Requests & Firm API" icon="server" href="/partner-api/requests-api">
-    Read schemas, request examples, quote PDF upload formats, and error codes for `/api/partner/v1`.
+  <Card title="Requests & firm API" icon="server" href="/partner-api/requests-api">
+    Inspect schemas, request examples, quote PDF upload formats, and error codes for `/api/partner/v1`.
   </Card>
   <Card title="Broker MCP server" icon="bot" href="/partner-api/mcp">
-    Give Claude Code, Claude Desktop, Cursor, or any Streamable HTTP MCP client direct access to submissions.
+    Connect Claude Code, Claude Desktop, Cursor, or any Streamable HTTP MCP client to Spot submissions.
   </Card>
 </CardGroup>
 
-## Three ways to integrate
+## Integration interfaces
 
-You can use any combination of the three interfaces with the same `brk_...` API key:
+All three interfaces use the same `brk_...` API key:
 
 1. **REST API (`https://partner.spot.insure/api/partner/v1`)**: Poll or fetch submission packets, download released underwriting documents, exchange messages with Spot's team, update your request status (`working`, `declined`, `blocked`), upload quote PDFs, update your submission appetite, and manage webhook endpoints.
-2. **Signed Webhooks (Standard Webhooks)**: Receive real-time HTTPS `POST` notifications whenever Spot sends a new request, posts a follow-up message, updates packet files, selects your quote, requests bind payment handoff, or closes a request.
-3. **Broker MCP Server (`https://partner.spot.insure/mcp`)**: Connect AI agents over Streamable HTTP using a `brk_...` API key or OAuth 2.1 to triage submissions, summarize packet files, draft underwriting follow-ups, and file quote PDFs.
+2. **Signed webhooks (Standard Webhooks)**: Receive real-time HTTPS `POST` notifications whenever Spot sends a new request, posts a follow-up message, updates packet files, selects your quote, requests bind payment handoff, or closes a request.
+3. **Broker MCP server (`https://partner.spot.insure/mcp`)**: Connect AI agents over Streamable HTTP using a `brk_...` API key or OAuth 2.1 to triage submissions, summarize packet files, draft underwriting follow-ups, and file quote PDFs.
 
-## End-to-end submission workflow
+## Submission workflow
 
 ```mermaid
 sequenceDiagram
@@ -55,8 +55,6 @@ sequenceDiagram
 ```
 
 ## Security and privacy boundaries
-
-Spot enforces strict isolation and privacy controls across the REST API, webhooks, and Broker MCP server:
 
 - **Brokerage isolation**: Every API key and OAuth session is bound to a single brokerage organization. Requests targeting another firm's `outreachId`, `fileItemId`, or `webhookId` return `404 Not Found`.
 - **Least-privilege scopes**: Keys hold `read`, `write`, or both. Read-only keys can inspect requests, files, messages, firm appetite, and webhooks, and cannot send messages, upload quotes, or mutate settings.
@@ -79,18 +77,18 @@ Spot enforces strict isolation and privacy controls across the REST API, webhook
 
 <CardGroup cols={2}>
   <Card title="Quickstart" icon="rocket" href="/partner-api/quickstart">
-    Walk through key creation and your first MCP connection or REST + webhook integration.
+    Create an API key and set up your first MCP or REST and webhook integration.
   </Card>
   <Card title="Authentication & scopes" icon="key-round" href="/partner-api/authentication">
-    API key format, `read` vs `write` scopes, rotation, `403 terms_required`, and MCP auth.
+    Review API key format, `read` and `write` scopes, key rotation, `403 terms_required`, and MCP auth.
   </Card>
-  <Card title="Requests & Firm API" icon="server" href="/partner-api/requests-api">
-    Complete endpoint reference for firm appetite, requests, files, messages, status responses, and quote PDFs.
+  <Card title="Requests & firm API" icon="server" href="/partner-api/requests-api">
+    Reference endpoints for firm appetite, requests, files, messages, status responses, and quote PDFs.
   </Card>
-  <Card title="Signed Webhooks" icon="webhook" href="/partner-api/webhooks">
-    Event catalog, payload examples, Standard Webhooks verification in TypeScript and Python, retries, and CRUD API.
+  <Card title="Signed webhooks" icon="webhook" href="/partner-api/webhooks">
+    Verify Standard Webhooks signatures in TypeScript or Python, inspect event payloads, and manage endpoints.
   </Card>
   <Card title="Broker MCP server" icon="bot" href="/partner-api/mcp">
-    Client configs for Claude Code, Claude Desktop, and Cursor, plus the complete MCP tool reference.
+    Configure Claude Code, Claude Desktop, or Cursor and review all 14 MCP tools.
   </Card>
 </CardGroup>

@@ -1,10 +1,10 @@
 ---
-title: "Using CL Sync with Convex"
-sidebarTitle: "Convex Adapter"
+title: "Convex adapter"
+sidebarTitle: "Convex adapter"
 description: "Connect CL Sync to Convex real-time queries and mutations using defineConvexCollection, defineConvexMutation, and subscribeConvexCollection."
 ---
 
-The Convex adapter (`@claritylabs/cl-sync/convex`) wires CL Sync's local-first store directly to Convex's real-time query subscriptions and mutations. You get instant IndexedDB hydration on load, live updates as Convex pushes changes, and durable optimistic mutations through the outbox — all with Convex function references typed end-to-end.
+`@claritylabs/cl-sync/convex` connects `SyncStore` to Convex real-time query subscriptions and mutations using typed Convex function references.
 
 <Note>
   Requires `convex >=1.30.0` as a peer dependency. Install it alongside `@claritylabs/cl-sync`: `npm install @claritylabs/cl-sync convex`
@@ -109,8 +109,6 @@ const unsubscribe = subscribeConvexCollection(
 ```
 
 ## Full React setup
-
-Here's a complete example combining the Convex adapter with `SyncProvider` and hooks:
 
 ```tsx
 import { createSyncStore } from "@claritylabs/cl-sync";

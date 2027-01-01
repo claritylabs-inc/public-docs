@@ -1,11 +1,7 @@
 ---
-title: "CL Sync API Reference"
+title: "CL Sync API reference"
 sidebarTitle: "Reference"
-description: "Complete API reference for all exports across @claritylabs/cl-sync, @claritylabs/cl-sync/react, and @claritylabs/cl-sync/convex."
----
-
-This page is a concise index of every public export in `@claritylabs/cl-sync`. Follow the links to each feature page for detailed explanations and usage examples.
-
+description: "API reference for exports across @claritylabs/cl-sync, @claritylabs/cl-sync/react, and @claritylabs/cl-sync/convex."
 ---
 
 ## Core (`@claritylabs/cl-sync`)
@@ -19,7 +15,7 @@ This page is a concise index of every public export in `@claritylabs/cl-sync`. F
 </ResponseField>
 
 <ResponseField name="defineCollection<TRecord, TArgs>(definition)" type="CollectionDefinition<TRecord, TArgs>">
-  Identity helper for defining a typed collection. Returns `definition` unchanged. Exists for TypeScript inference.
+  Identity helper for defining a typed collection. Returns `definition` unchanged for TypeScript inference.
 
   See [Collections](/cl-sync/collections).
 </ResponseField>
@@ -202,16 +198,16 @@ interface FlushPendingMutationsResult {
 
 | Export | Signature | Description |
 |--------|-----------|-------------|
-| `SyncProvider` | `(props: SyncProviderProps) => JSX.Element` | Context provider. Hydrates the store on mount. See [Provider](/cl-sync/react/provider). |
+| `SyncProvider` | `(props: SyncProviderProps) => JSX.Element` | Context provider that hydrates the store on mount. See [Provider](/cl-sync/react/provider). |
 | `useSyncStore()` | `() => SyncStore` | Returns the `SyncStore` from context. |
-| `useSyncSelector<T>(selector)` | `(selector: (store: SyncStore) => T) => T` | Subscribes to derived state. Re-renders on reference change. |
-| `useSyncStatus()` | `() => SyncStatus` | Reactive `SyncStatus`. |
-| `useSyncCollection(definition, args?)` | `<TRecord, TArgs>(definition, args?) => TRecord[] \| undefined` | Reactive record array for a collection slice. |
-| `useSyncRecord(collection, id?)` | `<TRecord>(collection: string, id?: string) => TRecord \| undefined` | Reactive single record. |
-| `useSyncMutation(definition)` | `<TArgs, TResult>(definition) => (args, clientMutationId?) => Promise<TResult \| undefined>` | Stable mutation callback. |
-| `useHydratedValue(localValue, serverValue)` | `<T>(local: T \| undefined, server: T \| undefined) => T \| undefined` | Returns the supplied server value; otherwise returns local data after hydration, or `undefined` before hydration. |
+| `useSyncSelector<T>(selector)` | `(selector: (store: SyncStore) => T) => T` | Subscribes to derived state and re-renders on reference change. |
+| `useSyncStatus()` | `() => SyncStatus` | Returns reactive `SyncStatus`. |
+| `useSyncCollection(definition, args?)` | `<TRecord, TArgs>(definition, args?) => TRecord[] \| undefined` | Returns the reactive record array for a collection slice. |
+| `useSyncRecord(collection, id?)` | `<TRecord>(collection: string, id?: string) => TRecord \| undefined` | Returns a reactive single record. |
+| `useSyncMutation(definition)` | `<TArgs, TResult>(definition) => (args, clientMutationId?) => Promise<TResult \| undefined>` | Returns a stable mutation callback. |
+| `useHydratedValue(localValue, serverValue)` | `<T>(local: T \| undefined, server: T \| undefined) => T \| undefined` | Returns the supplied server value, local data after hydration, or `undefined` before hydration. |
 
-See [Hooks](/cl-sync/react/hooks) for detailed usage of each hook.
+See [Hooks](/cl-sync/react/hooks).
 
 ---
 
@@ -225,4 +221,4 @@ See [Hooks](/cl-sync/react/hooks) for detailed usage of each hook.
 | `ConvexCollectionDefinition<TQuery, TRecord>` | type | `CollectionDefinition<TRecord>` extended with `query` and optional `mapSnapshot`. |
 | `ConvexMutationDefinition<TMutation, TArgs, TResult>` | type | `MutationDefinition<TArgs, TResult>` extended with `mutation` and optional `mapArgs`. |
 
-See [Convex Adapter](/cl-sync/convex-adapter) for detailed usage.
+See [Convex adapter](/cl-sync/convex-adapter).

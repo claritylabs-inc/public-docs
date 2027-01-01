@@ -1,10 +1,10 @@
 ---
-title: "StorageAdapter and SchedulerAdapter Interface Reference"
+title: "Storage and scheduler adapters"
 sidebarTitle: "Overview"
-description: "Understand the StorageAdapter and SchedulerAdapter interfaces that connect cl-pipelines to your infrastructure, and use the in-memory adapters for testing."
+description: "StorageAdapter and SchedulerAdapter interfaces that connect cl-pipelines to your backend, plus in-memory adapters for tests."
 ---
 
-`cl-pipelines` is infrastructure-agnostic by design. It never talks to a database or job queue directly — instead, it calls two narrow interfaces that you implement for your stack. This means the same pipeline logic works with Convex, PostgreSQL, Redis, or any other backend without changing a line of phase code.
+`cl-pipelines` connects to your database and job queue through two interfaces: `StorageAdapter` and `SchedulerAdapter`. Phase code stays identical across Convex, PostgreSQL, Redis, and in-memory backends.
 
 ## StorageAdapter
 
@@ -60,7 +60,7 @@ type SchedulerAdapter = {
 
 ## In-memory adapters
 
-For local development and unit tests, `cl-pipelines` ships two fully-functional in-memory adapters:
+For local development and unit tests, `cl-pipelines` ships in-memory adapters:
 
 ```typescript
 import {

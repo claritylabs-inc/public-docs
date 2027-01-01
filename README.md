@@ -1,6 +1,6 @@
-# Public Developer Documentation
+# Spot developer documentation
 
-Mintlify documentation site for [Tools for Enlightenment](https://toolsforenlightenment.org) and [Spot](https://spot.insure), served at `https://toolsforenlightenment.org/docs` and `https://spot.insure/docs`.
+Mintlify documentation site for [Spot](https://spot.insure) and [Tools for Enlightenment](https://toolsforenlightenment.org), served at `https://spot.insure/docs` and `https://toolsforenlightenment.org/docs`.
 
 ## Contents
 
@@ -29,7 +29,7 @@ Preview the site at `http://localhost:3000`.
 
 ## Validation
 
-Check internal links and build validity before opening a pull request:
+Validate links and configuration before opening a pull request:
 
 ```bash
 mint broken-links

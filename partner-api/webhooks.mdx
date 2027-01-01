@@ -4,7 +4,7 @@ sidebarTitle: "Webhooks"
 description: "Receive real-time HTTPS notifications for Spot quote requests, messages, packet updates, quote selections, and bind payment handoffs signed with Standard Webhooks."
 ---
 
-Spot sends real-time HTTPS `POST` webhooks to your server whenever submissions arrive or change state. Every delivery follows the [Standard Webhooks](https://www.standardwebhooks.com/) specification so you can verify authenticity and prevent replay attacks with standard libraries or a few lines of HMAC-SHA256 code.
+Spot sends HTTPS `POST` webhooks to your server when submissions arrive or change state. Every delivery follows the [Standard Webhooks](https://www.standardwebhooks.com/) specification so you can verify signatures and prevent replay attacks with standard libraries or custom HMAC-SHA256 verification.
 
 You can configure up to **20 active webhook endpoints** per brokerage in [Partner Portal developer settings](https://partner.spot.insure/broker/developers), via the REST API below, or via [Broker MCP](/partner-api/mcp).
 
@@ -30,8 +30,8 @@ Every webhook body uses the same JSON envelope:
 | `request.sent` | Spot sent a new quote request and submission packet to your brokerage. | `brokerOrgId`, `outreachId`, `requestId`, `linkId`, `sentAt`, `portalUrl` |
 | `request.message.received` | Spot posted a new message or email reply on an outreach thread. | `brokerOrgId`, `outreachId`, `requestId`, `subject`, `sentAt` |
 | `request.updated` | A broker-visible packet file was added, updated, or removed. | `brokerOrgId`, `outreachId`, `requestId`, `fileItemId`, `change` (`"file_added"` \| `"file_updated"` \| `"file_removed"`), `label`, `brokerRelease` |
-| `quote.selected` | The client selected your brokerage's quote/proposal for binding. | `brokerOrgId`, `outreachId`, `requestId`, `proposalId`, `selectedAt` |
-| `payment.requested` | Bind payment handoff was requested from your brokerage (masked metadata only — never sealed card or bank values). | `brokerOrgId`, `outreachId`, `handoffId`, `payeeName`, `carrierName`, `totalCents`, `maxAmountCents`, `expiresAt`, `portalUrl` |
+| `quote.selected` | The client selected your brokerage's quote or proposal for binding. | `brokerOrgId`, `outreachId`, `requestId`, `proposalId`, `selectedAt` |
+| `payment.requested` | Bind payment handoff was requested from your brokerage (masked metadata only; sealed card and bank values are never included). | `brokerOrgId`, `outreachId`, `handoffId`, `payeeName`, `carrierName`, `totalCents`, `maxAmountCents`, `expiresAt`, `portalUrl` |
 | `request.closed` | The request was completed, cancelled, or deleted, or your outreach packet link was revoked. | `brokerOrgId`, `outreachId`, `requestId`, `status` (when transitioned), `reason`, `closedAt` |
 | `webhook.test` | Synthetic test event sent from the Partner Portal, REST API, or MCP. | `brokerOrgId`, `webhookId`, `message` |
 
@@ -313,7 +313,7 @@ When you rotate a webhook endpoint's signing secret in [Partner Portal developer
 
 1. Spot generates a new `whsec_...` secret and displays it once.
 2. For **24 hours** (`previousSecretExpiresAt`), Spot includes **both** signatures in `webhook-signature`, separated by a space: `v1,<new_sig> v1,<previous_sig>`.
-3. Deploy the new secret to your receiver within that 24-hour window. Because the verification loop above checks every space-separated `v1,...` token, your server accepts deliveries continuously during rollover without dropping events.
+3. Deploy the new secret to your receiver within that 24-hour window. Because the verification code checks every space-separated `v1,...` token, your server accepts deliveries during rollover without dropping events.
 
 ## Retry policy and HTTPS requirements
 
@@ -327,7 +327,7 @@ When you rotate a webhook endpoint's signing secret in [Partner Portal developer
 
 ## Webhooks REST API
 
-Manage webhook endpoints and inspect delivery attempts programmatically under `https://partner.spot.insure/api/partner/v1/webhooks`. All webhook endpoints work even before broker terms acceptance.
+Manage webhook endpoints and inspect deliveries under `https://partner.spot.insure/api/partner/v1/webhooks`. These endpoints work before accepting broker terms.
 
 ### List webhook endpoints
 
@@ -381,7 +381,7 @@ POST https://partner.spot.insure/api/partner/v1/webhooks
 </ParamField>
 
 <ParamField body="description" type="string">
-  Optional human-readable description (max 200 characters).
+  Human-readable description (max 200 characters).
 </ParamField>
 
 #### Response (`201 Created`)

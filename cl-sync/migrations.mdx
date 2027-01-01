@@ -1,10 +1,10 @@
 ---
-title: "Schema Migrations for Scoped Local Data"
+title: "Schema migrations"
 sidebarTitle: "Migrations"
-description: "Write versioned migrations that run during hydrate() to rename fields, transform records, prune outbox entries, and evolve your local IndexedDB schema safely."
+description: "Write versioned migrations that run during hydrate() to rename fields, transform records, and prune outbox entries."
 ---
 
-As your application evolves, the shape of your local data needs to evolve too. CL Sync's migration system lets you write versioned, data-level transformations that run automatically during `store.hydrate()` when the persisted schema version lags behind the configured version. Migrations have full read/write access to records, collection states, outbox items, and metadata.
+Migrations are versioned data transformations that run during `store.hydrate()` when the persisted schema version is behind the configured version. Each migration has read/write access to records, collection states, outbox items, and metadata.
 
 ## How migrations run
 
@@ -161,8 +161,6 @@ If you rename a collection, delete the old collection state so CL Sync doesn't t
 
 ## Full example
 
-Here's a store configured with two sequential migrations:
-
 ```typescript
 const store = createSyncStore({
   scope: {
@@ -203,5 +201,5 @@ const store = createSyncStore({
 If a user's persisted version is `1`, both migrations run in order on the next `hydrate()` call. If their persisted version is already `2`, only the version-3 migration runs.
 
 <Warning>
-  Migrations run synchronously inside `hydrate()`. Keep them fast — avoid network requests or heavy computation. If you need to fetch fresh data after a migration, do so after `hydrate()` resolves.
+  Migrations run during `hydrate()` and block hydration until they complete. Keep them fast — avoid network requests or heavy computation, and fetch fresh data after `hydrate()` resolves.
 </Warning>

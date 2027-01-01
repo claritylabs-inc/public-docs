@@ -1,10 +1,10 @@
 ---
-title: "Defining Collections in CL Sync"
+title: "Collections"
 sidebarTitle: "Collections"
-description: "Define typed record sets with configurable persistence, query-key derivation, field redaction, and sort order for local-first sync."
+description: "Define typed record sets with configurable persistence, query-key derivation, field redaction, and sort order."
 ---
 
-A collection is a named set of records that CL Sync stores, indexes, and exposes through reactive hooks. You define collections using `defineCollection`, which is a typed identity helper — it returns the definition object unchanged while giving TypeScript full visibility into your record shape and query arguments.
+A collection is a named set of records stored, indexed, and exposed through reactive hooks. `defineCollection` returns the definition object unchanged while inferring your record and query-argument types.
 
 ## Defining a collection
 
@@ -44,11 +44,11 @@ The first type parameter is your record type (must extend `SyncRecord`). The sec
 </ParamField>
 
 <ParamField path="staleMs" type="number">
-  Milliseconds before a loaded collection slice is considered stale. After this threshold, `CollectionState.staleAt` is set, signalling that a fresh server fetch is worthwhile.
+  Milliseconds before a loaded collection slice is considered stale. After this threshold, `CollectionState.staleAt` is set, signaling that the slice should be refetched.
 </ParamField>
 
 <ParamField path="redactBeforePersist" type="(record: TRecord) => TRecord | null">
-  Called for every record before it is written to IndexedDB. Return a sanitized copy to strip sensitive fields. Return `null` to skip persistence for that record entirely.
+  Called for every record before it is written to IndexedDB. Return a sanitized copy to strip sensitive fields, or `null` to skip persistence for that record.
 </ParamField>
 
 <ParamField path="sort" type="(a: TRecord, b: TRecord) => number">
@@ -63,7 +63,7 @@ The first type parameter is your record type (must extend `SyncRecord`). The sec
 
 ### Basic collection
 
-The simplest collection uses all defaults — records are persisted, ID comes from `record._id ?? record.id`, and there is no argument-based cache partitioning.
+Persists records to IndexedDB under a single cache key without argument-based partitioning:
 
 ```typescript
 import { defineCollection, type SyncRecord } from "@claritylabs/cl-sync";
@@ -78,7 +78,7 @@ export const userCollection = defineCollection<User>({
 
 ### Partitioned collection with sort
 
-Use `deriveKey` when your queries are scoped by a parent resource. Records for different `orgId` values will never mix in the cache.
+Use `deriveKey` when queries are scoped by a parent resource so records for different `orgId` values are cached separately.
 
 ```typescript
 export const policyCollection = defineCollection<Policy, { orgId: string }>({
@@ -133,7 +133,7 @@ const policies = store.getCollection(policyCollection, { orgId: "org-123" });
 // undefined = never loaded; [] = loaded but empty
 ```
 
-The distinction between `undefined` and `[]` is intentional. `undefined` means the store has never received data for this cache key — you should trigger a fetch. `[]` means the server confirmed there are no records.
+`undefined` means the store has never received data for this cache key and should trigger a fetch. `[]` means the server confirmed there are no records.
 
 ## Collection state
 

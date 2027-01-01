@@ -1,10 +1,10 @@
 ---
-title: "SyncStore: The Central State Container"
+title: "SyncStore"
 sidebarTitle: "Store"
-description: "Create and configure a SyncStore, then use its methods to read, write, mutate, and subscribe to local-first sync state in your app."
+description: "Create and configure a SyncStore, then read, write, mutate, and subscribe to local-first sync state."
 ---
 
-The `SyncStore` is the single source of truth for all CL Sync state. It owns the IndexedDB connection for your scope, manages the in-memory record cache, coordinates the outbox, and notifies subscribers whenever state changes. You create it once with `createSyncStore` and share the instance across your component tree.
+`SyncStore` owns the IndexedDB connection for your scope, manages the in-memory record cache, coordinates the outbox, and notifies subscribers on state changes. Create it once with `createSyncStore` and share the instance across your component tree.
 
 ## Creating a store
 
@@ -32,7 +32,7 @@ const store = createSyncStore({
 ### Configuration
 
 <ParamField path="scope" type="SyncScope" required>
-  Identifies the IndexedDB database for this session. Must include `appId`; `environment`, `userId`, and `orgId` are optional but strongly recommended to isolate data per user and organization.
+  Identifies the storage scope for this session. `appId` is required; pass `environment`, `userId`, and `orgId` to isolate data per environment, user, and organization.
 </ParamField>
 
 <ParamField path="schema" type="SyncSchemaMetadata">
@@ -40,7 +40,7 @@ const store = createSyncStore({
 </ParamField>
 
 <ParamField path="migrations" type="readonly SyncMigration[]">
-  Ordered list of migration definitions. Each migration runs once when the persisted schema version is behind the configured version. See the [Migrations](/cl-sync/migrations) page for details.
+  Ordered list of migration definitions. Each migration runs once when the persisted schema version is behind the configured version. See [Migrations](/cl-sync/migrations).
 </ParamField>
 
 <ParamField path="mutations" type="readonly MutationDefinition[]">
@@ -143,7 +143,7 @@ await store.patchRecord("todos", "todo-123", { completed: true });
 
 ### `store.enqueueMutation(definition, args, clientMutationId?)`
 
-The main entry point for mutations. Runs the `reducer` immediately, writes to the outbox, then calls `flush`.
+Runs the `reducer` immediately, writes to the outbox, then calls `flush`.
 
 ```typescript
 await store.enqueueMutation(createTodo, {

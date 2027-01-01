@@ -1,7 +1,7 @@
 ---
-title: "Durable LLM Agent Loop: runAgent with Checkpointing"
+title: "Durable LLM agent loop"
 sidebarTitle: "Overview"
-description: "Use runAgent to run a crash-safe multi-turn LLM agent loop where each conversation turn is a durable pipeline phase with automatic checkpointing."
+description: "Run a crash-safe multi-turn LLM agent loop with runAgent where each turn is a checkpointed pipeline phase."
 ---
 
 `runAgent` is a convenience wrapper around `runPipeline` that drives a multi-turn LLM conversation. Each turn in the conversation is a single pipeline phase named `"turn"`. The agent saves message history between turns and resumes from the last checkpoint after a crash. Work performed after that checkpoint, including API calls and tool actions, may run again on retry.
@@ -9,15 +9,15 @@ description: "Use runAgent to run a crash-safe multi-turn LLM agent loop where e
 ## When to use runAgent
 
 <CardGroup cols={2}>
-  <Card title="Use runAgent when…" icon="check">
+  <Card title="Use runAgent when" icon="check">
     - You need a multi-turn tool loop that must survive crashes or timeouts
-    - You want per-turn log entries and crash-safe resume with message history intact
-    - You're building on Convex or another durable backend and want the simplest path
+    - You want per-turn log entries and checkpointed message history
+    - You run on Convex or another durable backend without custom surrounding phases
   </Card>
-  <Card title="Use something else when…" icon="x">
-    - One-shot prompt with no tools → call `generateText` directly from the AI SDK
-    - Custom phase graph with LLM calls → use `buildAgentPhase` and compose phases manually
-    - You need parallel tool execution or branching → build phases explicitly
+  <Card title="Use another approach when" icon="x">
+    - You have a one-shot prompt with no tools — call `generateText` from the AI SDK directly
+    - You need a custom phase graph with LLM calls — compose `buildAgentPhase` with other phases
+    - You need parallel tool execution or branching — define separate phases explicitly
   </Card>
 </CardGroup>
 
@@ -30,8 +30,6 @@ npm install @claritylabs/cl-pipelines ai zod
 ```
 
 ## Quickstart
-
-The following example wires up a calculator tool and runs a single-question agent conversation end-to-end:
 
 ```typescript
 import { gateway, tool } from "ai";

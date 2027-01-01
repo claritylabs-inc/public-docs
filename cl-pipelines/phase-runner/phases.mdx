@@ -1,10 +1,10 @@
 ---
-title: "How to Write Phases: PhaseContext, PhaseResult, saveState"
+title: "Writing phases"
 sidebarTitle: "Phases"
-description: "Learn the Phase shape, PhaseContext methods, PhaseResult variants, and how to use ctx.saveState for crash-safe mid-phase checkpointing."
+description: "Phase shape, PhaseContext methods, PhaseResult variants, and mid-phase checkpointing with ctx.saveState."
 ---
 
-A phase is the core building block of a `cl-pipelines` pipeline. Each phase is a plain TypeScript object with a name and a `run` function — no classes, no decorators, no inheritance. Because phases are stateless objects, you can define them at module scope, pass them around, and test them in isolation without any special setup.
+Each phase is a stateless TypeScript object with a `name` and a `run` function. Define phases at module scope and test them directly by calling `run`.
 
 ## Phase shape
 
@@ -19,7 +19,7 @@ The `name` field is how the library looks up a phase from the checkpoint. It mus
 
 ## PhaseContext
 
-Your `run` function receives a `PhaseContext<TState>` with everything it needs to read state, write logs, and persist mid-phase progress:
+Your `run` function receives a `PhaseContext<TState>` to read state, write logs, and save mid-phase progress:
 
 ```typescript
 type PhaseContext<TState> = {
@@ -86,7 +86,7 @@ type PhaseResult<TState> =
 </Tabs>
 
 <Note>
-  Throwing an exception from `run` has the same effect as returning `{ kind: "error" }` — status is set to `"error"` and the checkpoint is preserved. You don't need to wrap every async call in try/catch unless you want to produce a richer error message.
+  Throwing an exception from `run` has the same effect as returning `{ kind: "error" }` — status is set to `"error"` and the checkpoint is preserved. Wrap async calls in `try`/`catch` only when you want a custom error message.
 </Note>
 
 ## Mid-phase checkpointing with ctx.saveState
