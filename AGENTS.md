@@ -2,9 +2,10 @@
 
 ## About this project
 
-- This is the public developer documentation site for Tools for Enlightenment and Spot, built on [Mintlify](https://mintlify.com) and served at `https://toolsforenlightenment.org/docs` and `https://spot.insure/docs`.
+- Public developer documentation for [Spot](https://spot.insure) and [Tools for Enlightenment](https://toolsforenlightenment.org) (**Spot Developer Docs**), built on [Mintlify](https://mintlify.com) and served at `https://spot.insure/docs` and `https://toolsforenlightenment.org/docs`.
 - Pages are MDX files with YAML frontmatter (`title`, `description`, and optional `sidebarTitle`).
 - Site navigation, branding, and metadata live in `docs.json`.
+- Visual identity follows Spot's design system in `docs.json` and `custom.css`: Geist 500 headings, Geist 400 body copy, Geist Mono for code, `#FFFFFF` / `#111315` light/dark surfaces, and `#A0D2FA` Spot brand accents (do not use Redaction).
 - Active top-level documentation sections:
   - `embedded-insurance/` — Spot Embedded Insurance public HTTP API, browser link SDK, attribution/reporting, and `openapi.yaml`
   - `partner-api/` — Spot Partner (Broker) public HTTP API, Standard Webhooks, Broker MCP server, and `openapi.yaml`
@@ -34,7 +35,7 @@
 
 - Do not document deprecated or private packages.
 - Do not document internal Spot operator-only mutations, admin tooling, or private backend internals.
-- Keep Embedded Insurance API documentation strictly grounded in Spot's public HTTP API (`app/api/embedded/v1/`), browser SDK (`public/embedded-insurance.js`), and partner-visible reporting behavior.
+- Keep Embedded Insurance API documentation grounded in Spot's public HTTP API (`app/api/embedded/v1/`), browser SDK (`public/embedded-insurance.js`), and partner-visible reporting behavior.
 - Keep `embedded-insurance/openapi.yaml` in sync with `embedded-insurance/catalog-api.mdx` and `embedded-insurance/sessions-api.mdx`.
-- Keep Partner API documentation strictly grounded in Spot's public Partner HTTP API (`app/api/partner/v1/`), Standard Webhooks delivery (`convex/actions/partnerWebhooks.ts`), and Broker MCP server (`convex/lib/brokerMcpTools.ts`).
+- Keep Partner API documentation grounded in Spot's public Partner HTTP API (`app/api/partner/v1/`), Standard Webhooks delivery (`convex/actions/partnerWebhooks.ts`), and Broker MCP server (`convex/lib/brokerMcpTools.ts`).
 - Keep `partner-api/openapi.yaml` in sync with `partner-api/requests-api.mdx` and `partner-api/webhooks.mdx`.

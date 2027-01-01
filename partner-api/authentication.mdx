@@ -44,7 +44,7 @@ Each API key is granted a non-empty subset of `["read", "write"]`:
 Brokerage administrators manage API keys at [https://partner.spot.insure/broker/developers](https://partner.spot.insure/broker/developers) (up to **50 active keys** per brokerage):
 
 - **Create**: Click **Create API key**, enter a label (1–80 characters, such as `prod-ams-sync`), and select **Read & write** or **Read only**. Copy the returned `brk_...` secret immediately.
-- **Rotate with zero downtime**: Create a second key, deploy it to your server or MCP client configuration, confirm requests succeed, and then revoke the old key. Multiple active keys can run side by side during rollout.
+- **Rotate with zero downtime**: Create a second key, deploy it to your server or MCP client configuration, confirm requests succeed, then revoke the old key. Multiple active keys can run side by side during rollout.
 - **Revoke**: Click **Revoke** and confirm. Revocation takes effect immediately; subsequent REST and MCP calls using that key receive `401 Unauthorized`.
 
 <Warning>
@@ -78,9 +78,9 @@ When an endpoint requires terms acceptance, the API returns `403 Forbidden` with
 
 The Broker MCP server supports two authentication methods on the same URL (`https://partner.spot.insure/mcp`):
 
-1. **Bearer API key (`brk_...`)** — Recommended for Claude Code, Cursor, local scripts, and backend agents. Pass `Authorization: Bearer brk_...` directly in your MCP client config. No browser OAuth flow is required, and scopes match the API key (`read` or `read` + `write`).
-2. **OAuth 2.1 (interactive browser sign-in)** — Supported for MCP clients that implement OAuth discovery (`/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`). When a member of a broker organization completes OAuth sign-in, Spot automatically binds their MCP session to the Broker MCP tool catalog.
+1. **Bearer API key (`brk_...`)** — Recommended for Claude Code, Cursor, local scripts, and backend agents. Pass `Authorization: Bearer brk_...` in your MCP client config. No browser OAuth flow is required, and scopes match the API key (`read` or `read` + `write`).
+2. **OAuth 2.1 (interactive browser sign-in)** — Supported for MCP clients that implement OAuth discovery (`/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`). When a member of a broker organization completes OAuth sign-in, Spot binds their MCP session to the Broker MCP tool catalog.
 
 <Note>
-  Broker principals — whether authenticated with a `brk_...` API key or a broker OAuth token — have access exclusively to the Broker MCP tool catalog and cannot invoke client or operator tools.
+  Broker principals (`brk_...` API key or broker OAuth token) can access only the Broker MCP tool catalog and cannot invoke client or operator tools.
 </Note>

@@ -78,7 +78,7 @@ Both initial session creation and valid idempotent retries return `201 Created`.
 <ResponseField name="sessionUrl" type="string" required>
   Hosted application URL in the format `https://app.spot.insure/signup?embeddedSession=<token>`.
 
-  In production, the origin is always `https://app.spot.insure`; caller-supplied `Host` headers cannot change it. Hand this URL only to the authenticated customer who requested it and keep it out of logs and third-party analytics.
+  In production, the origin is always `https://app.spot.insure`; caller-supplied `Host` headers cannot change it. Pass this URL only to the authenticated customer who requested it and keep it out of logs and third-party analytics.
 </ResponseField>
 
 <ResponseField name="expiresAt" type="integer" required>
@@ -172,7 +172,7 @@ All errors return `{ "error": { "code": "...", "message": "..." } }` using fixed
 | `401` | `unauthorized` | Missing `Authorization: Bearer <key>` header, malformed key, unknown key, or revoked key. | Verify `SPOT_EMBEDDED_API_KEY` or issue a new key in the Partner Portal. |
 | `403` | `inactive` | Program or selected offering is paused. | Refresh your active offerings from the Catalog API or check status in the Partner Portal. |
 | `404` | `not_found` | Offering does not exist in your program (or belongs to another program). | Verify `offeringCode` or `offeringId` against your program's Catalog API response. |
-| `405` | `method_not_allowed` | `OPTIONS` preflight (or unsupported method) sent to `/sessions`. | Call `/sessions` with `POST` from your server, never directly from a browser. |
+| `405` | `method_not_allowed` | `OPTIONS` preflight (or unsupported method) sent to `/sessions`. | Call `/sessions` with `POST` from your server, never from a browser. |
 | `409` | `idempotency_conflict` | `Idempotency-Key` was already used for a different `externalCustomerRef`, offering, or `expiresInMinutes`. | Generate a new `Idempotency-Key` for distinct session requests. |
 | `410` | `expired` | The session previously created with this `Idempotency-Key` has expired. | Generate a new `Idempotency-Key` to issue a new session. |
 | `413` | `body_too_large` | Request body exceeds `8192` bytes. | Keep the JSON payload compact and within allowed fields. |

@@ -1,31 +1,31 @@
 ---
 title: "Spot Embedded Insurance"
 sidebarTitle: "Overview"
-description: "Embed Spot's commercial insurance quote request flow into your SaaS product with a public catalog API, server-issued expiring sessions, and a hosted intake experience."
+description: "Embed Spot commercial insurance quote requests into your SaaS product with a public catalog API, server-issued expiring sessions, and hosted intake."
 ---
 
-Spot Embedded Insurance lets SaaS platforms offer approved commercial insurance coverage requests inside their own product without collecting sensitive underwriting data, running an iframe, or handling insurance policy administration.
+Spot Embedded Insurance lets SaaS platforms offer approved commercial insurance coverage requests inside their product without collecting sensitive underwriting data, running an iframe, or handling policy administration.
 
 Your backend issues a short-lived session URL for an authenticated customer, your frontend renders a link to Spot's hosted application, and Spot handles account verification, intake, quoting, policy placement, attribution, and revenue-share accounting.
 
 <CardGroup cols={2}>
   <Card title="Quickstart" icon="rocket" href="/embedded-insurance/quickstart">
-    Go from Partner Portal credentials to a working embedded quote link end to end.
+    Set up Partner Portal credentials, issue a session, and mount a hosted quote-request link.
   </Card>
   <Card title="Partner Portal" icon="building-2" href="https://embedded.spot.insure">
     Manage API keys, review your program catalog, and inspect attributed sessions and revenue-share entries.
   </Card>
-  <Card title="API Reference" icon="server" href="/embedded-insurance/sessions-api">
-    Read the exact schemas, headers, idempotency rules, and error codes for the v1 HTTP API.
+  <Card title="API reference" icon="server" href="/embedded-insurance/sessions-api">
+    Inspect schemas, headers, idempotency rules, and error codes for the v1 HTTP API.
   </Card>
   <Card title="Partner overview" icon="external-link" href="https://spot.insure/partners/embedded-insurance">
-    Learn about partner onboarding, distribution programs, and commercial terms on spot.insure.
+    Review partner onboarding, distribution programs, and commercial terms on spot.insure.
   </Card>
 </CardGroup>
 
 ## How the integration works
 
-An embedded insurance integration has four stages, keeping server credentials and client insurance data strictly separated:
+An embedded integration runs in four stages that separate server credentials from client insurance data:
 
 ```mermaid
 sequenceDiagram
@@ -44,23 +44,21 @@ sequenceDiagram
   SpotApp-->>User: Applicant verifies account & submits coverage request
 ```
 
-1. **Public catalog**: Read your program's active coverage offerings from `GET https://app.spot.insure/api/embedded/v1/programs/{slug}/offers` from either your browser or backend.
+1. **Public catalog**: Fetch your program's active coverage offerings from `GET https://app.spot.insure/api/embedded/v1/programs/{slug}/offers` in your browser or backend.
 2. **Server session**: When a signed-in customer clicks through to request insurance, your server calls `POST https://app.spot.insure/api/embedded/v1/sessions` with your server-only API key, an `Idempotency-Key`, an opaque `externalCustomerRef`, and the selected offering.
-3. **Hosted intake**: Pass the returned `sessionUrl` to your frontend and render it as a normal link or with the optional browser SDK (`https://app.spot.insure/embedded-insurance.js`). The customer verifies their own Spot account and completes their coverage request with the offering's coverage lines prefilled.
+3. **Hosted intake**: Pass the returned `sessionUrl` to your frontend and render it as a standard `<a>` link or with the optional browser SDK (`https://app.spot.insure/embedded-insurance.js`). The customer verifies their Spot account and completes their coverage request with the offering's coverage lines prefilled.
 4. **Attribution and revenue share**: Spot snapshots your offering and approved revenue-share rate at session creation, attributes the customer's resulting policy to the session, and records received net commission entries in an immutable USD ledger visible in the [Partner Portal](https://embedded.spot.insure).
 
 ## Security and compliance boundaries
-
-Spot enforces strict technical and regulatory boundaries across every embedded program:
 
 <Warning>
   Catalog offerings represent **requests for insurance quotes** — never bound policies, carrier pricing, underwriting commitments, or guarantees of eligibility. Do not display offerings as priced quotes or active coverage.
 </Warning>
 
-- **Server-only credentials**: Program API keys (`ei_...`) must never be shipped to browsers, mobile binaries, or client-side bundles. `POST /api/embedded/v1/sessions` deliberately grants no browser CORS permission.
+- **Server-only credentials**: Program API keys (`ei_...`) must never be shipped to browsers, mobile binaries, or client-side bundles. `POST /api/embedded/v1/sessions` sends no browser CORS headers.
 - **Opaque attribution references**: `externalCustomerRef` is an attribution identifier only. Never send personal information (names, emails, phone numbers, or payment data) in `externalCustomerRef` or `Idempotency-Key`.
 - **No account creation or client access**: Creating a session never creates a Spot user account, links an existing company, submits an application, contacts a carrier, binds coverage, or authorizes payment. Partners never gain access to a customer's Spot account, application answers, documents, or client profile.
-- **No intake iframe**: Customers open `https://app.spot.insure/signup?embeddedSession=<token>` directly in their browser so account verification, session cookies, and disclosures run on Spot's own origin.
+- **No intake iframe**: Customers open `https://app.spot.insure/signup?embeddedSession=<token>` directly in their browser so account verification, session cookies, and disclosures run on Spot's origin.
 - **Program lifecycle control**: Programs start paused until reviewed and activated. Paused programs and offerings are omitted from the public catalog and cannot issue or redeem sessions.
 
 ## API base URL and resources
@@ -78,18 +76,18 @@ Spot enforces strict technical and regulatory boundaries across every embedded p
 
 <CardGroup cols={2}>
   <Card title="Authentication & idempotency" icon="key-round" href="/embedded-insurance/authentication">
-    API key format, secret storage rules, key rotation, and retry/conflict behavior.
+    Manage API keys, enforce secret storage rules, and handle idempotent retries.
   </Card>
   <Card title="Catalog API" icon="book-open" href="/embedded-insurance/catalog-api">
     Fetch active offerings for a program slug with CORS support and response schemas.
   </Card>
   <Card title="Sessions API" icon="server" href="/embedded-insurance/sessions-api">
-    Create expiring hosted intake sessions from your server with full validation and error tables.
+    Create expiring hosted intake sessions from your server with validation rules and error codes.
   </Card>
-  <Card title="Browser Link SDK" icon="code" href="/embedded-insurance/link-sdk">
-    Mount an unstyled, validated link with `SpotInsurance.mount()` and style it with your design system.
+  <Card title="Browser link SDK" icon="code" href="/embedded-insurance/link-sdk">
+    Mount a validated, unstyled link with `SpotInsurance.mount()` and style it with your CSS.
   </Card>
   <Card title="Attribution & reporting" icon="bar-chart-3" href="/embedded-insurance/attribution-and-reporting">
-    Understand session redemption, coverage prefill, client privacy, and the USD revenue-share ledger.
+    Track session redemption, coverage prefill, client privacy boundaries, and the USD revenue-share ledger.
   </Card>
 </CardGroup>

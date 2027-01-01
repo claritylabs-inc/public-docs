@@ -4,8 +4,6 @@ sidebarTitle: "Quickstart"
 description: "Create a Spot Partner API key and connect your brokerage via Broker MCP or the v1 REST API and signed webhooks."
 ---
 
-Go from Partner Portal sign-in to a working AI agent or backend integration in four steps.
-
 ## Prerequisites
 
 - A Spot brokerage account with access to the [Partner Portal](https://partner.spot.insure)
@@ -15,7 +13,7 @@ Go from Partner Portal sign-in to a working AI agent or backend integration in f
 
 <Steps>
   <Step title="Open Partner Portal developer settings">
-    Sign in to [https://partner.spot.insure/broker/developers](https://partner.spot.insure/broker/developers). From the portal home screen, you can also navigate to **Your firm** → **API, Webhooks & MCP**.
+    Sign in to [Partner Portal developer settings](https://partner.spot.insure/broker/developers), or open **Your firm** → **API, Webhooks & MCP** from the portal home screen.
   </Step>
 
   <Step title="Accept Spot's broker terms (first time only)">
@@ -25,7 +23,7 @@ Go from Partner Portal sign-in to a working AI agent or backend integration in f
   </Step>
 
   <Step title="Create a Partner API key">
-    In **API Keys**, click **Create API key**, enter a descriptive label (for example, `prod-underwriting-integration` or `claude-broker-mcp`), and select **Read & write** (or **Read only** if you only want read access).
+    In **API Keys**, click **Create API key**, enter a label (for example, `prod-underwriting-integration` or `claude-broker-mcp`), and select **Read & write** or **Read only**.
 
     Copy the full `brk_...` key immediately and store it in your secret manager or shell environment as `SPOT_PARTNER_API_KEY`. Spot stores only a cryptographic hash and a 12-character display prefix, so the full secret is shown once.
 
@@ -39,11 +37,9 @@ Go from Partner Portal sign-in to a working AI agent or backend integration in f
   </Step>
 
   <Step title="Connect via Broker MCP or the REST API">
-    Choose the workflow that matches how your team works:
-
     <Tabs>
       <Tab title="Option A: Broker MCP (Claude / Cursor)">
-        Connect **Claude Code** to the Spot Broker MCP server with a single command:
+        Connect **Claude Code**:
 
         ```bash
         claude mcp add --transport http spot-partner https://partner.spot.insure/mcp \
@@ -74,7 +70,7 @@ Go from Partner Portal sign-in to a working AI agent or backend integration in f
         See the [Broker MCP guide](/partner-api/mcp) for OAuth setup and all 14 MCP tools.
       </Tab>
 
-      <Tab title="Option B: REST API & Webhooks">
+      <Tab title="Option B: REST API & webhooks">
         **1. Register a webhook endpoint** to receive signed events when new submissions arrive:
 
         ```bash
@@ -145,15 +141,15 @@ Go from Partner Portal sign-in to a working AI agent or backend integration in f
 
 <CardGroup cols={2}>
   <Card title="Authentication & scopes" icon="key-round" href="/partner-api/authentication">
-    Review `read` vs `write` scopes, zero-downtime key rotation, and `403 terms_required` handling.
+    Review `read` and `write` scopes, zero-downtime key rotation, and `403 terms_required` handling.
   </Card>
-  <Card title="Requests & Firm API" icon="server" href="/partner-api/requests-api">
-    Explore every REST endpoint, query filter, file download option, and error code.
+  <Card title="Requests & firm API" icon="server" href="/partner-api/requests-api">
+    Inspect every REST endpoint, query filter, file download option, and error code.
   </Card>
-  <Card title="Signed Webhooks" icon="webhook" href="/partner-api/webhooks">
+  <Card title="Signed webhooks" icon="webhook" href="/partner-api/webhooks">
     Verify `webhook-signature` headers in TypeScript or Python and handle retries and secret rotation.
   </Card>
   <Card title="Broker MCP server" icon="bot" href="/partner-api/mcp">
-    Review all 14 MCP tools, annotations, and ready-to-use underwriting prompt workflows.
+    Review all 14 MCP tools, annotations, and underwriting prompt workflows.
   </Card>
 </CardGroup>

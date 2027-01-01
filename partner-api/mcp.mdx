@@ -1,10 +1,10 @@
 ---
 title: "Broker MCP server"
 sidebarTitle: "Broker MCP"
-description: "Connect Claude Code, Claude Desktop, Cursor, or any Streamable HTTP MCP client directly to Spot's Broker MCP server at https://partner.spot.insure/mcp."
+description: "Connect Claude Code, Claude Desktop, Cursor, or any Streamable HTTP MCP client to Spot's Broker MCP server at https://partner.spot.insure/mcp."
 ---
 
-The **Spot Broker MCP server** exposes your brokerage's quote requests, released underwriting packets, conversation threads, quote PDF filing, appetite settings, and webhooks directly to AI agents over the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
+The **Spot Broker MCP server** exposes your brokerage's quote requests, released underwriting packets, conversation threads, quote PDF filing, appetite settings, and webhooks to AI agents over the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
 
 ```text
 https://partner.spot.insure/mcp
@@ -23,7 +23,7 @@ Create a `brk_...` API key in [Partner Portal developer settings](https://partne
 
 <Tabs>
   <Tab title="Claude Code">
-    Export your key and register the remote MCP server in one command:
+    Export your key and register the server:
 
     ```bash
     export SPOT_PARTNER_API_KEY="brk_your_64_hex_character_key"
@@ -103,8 +103,8 @@ Create a `brk_...` API key in [Partner Portal developer settings](https://partne
 
 ## Isolation, scopes, and broker terms
 
-- **Strict catalog isolation**: Broker principals (whether authenticated via `brk_...` API key or broker OAuth) see exclusively the 14 Broker MCP tools below. They cannot view or call Spot client or operator tools, and client principals cannot call broker tools.
-- **Read-only enforcement**: Credentials without `write` scope omit all 7 write tools from `tools/list` and return an MCP tool error (`isError: true`, `insufficient_scope`) if a write tool is invoked directly.
+- **Catalog isolation**: Broker principals (`brk_...` API key or broker OAuth) see only the 14 Broker MCP tools below. They cannot view or call Spot client or operator tools, and client principals cannot call broker tools.
+- **Read-only enforcement**: Credentials without `write` scope omit all 7 write tools from `tools/list` and return an MCP tool error (`isError: true`, `insufficient_scope`) if a write tool is invoked.
 - **Broker terms gate**: Calling `get_partner_request`, `get_partner_file_download_url`, `list_partner_messages`, `send_partner_message`, `respond_to_partner_request`, or `submit_partner_quote` before accepting Spot's broker terms returns a `TERMS_REQUIRED` error pointing to `https://partner.spot.insure/broker-terms`.
 
 ---
@@ -141,7 +141,7 @@ Write tools carry `readOnlyHint: false` and are omitted from `tools/list` for re
 
 ---
 
-## Practical underwriting workflows
+## Underwriting workflows
 
 ### Triage new submissions against your firm's appetite
 

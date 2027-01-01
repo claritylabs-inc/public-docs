@@ -1,10 +1,8 @@
 ---
-title: "CL Pipelines Complete API Reference for All Exports"
+title: "CL Pipelines API reference"
 sidebarTitle: "Reference"
-description: "Complete API reference for all exports in @claritylabs/cl-pipelines, @claritylabs/cl-pipelines/convex, and @claritylabs/cl-pipelines/ui."
+description: "API reference for exports in @claritylabs/cl-pipelines, @claritylabs/cl-pipelines/convex, and @claritylabs/cl-pipelines/ui."
 ---
-
-This page is a complete reference for every exported function, type, and error class in `@claritylabs/cl-pipelines` v0.1.0. For concept explanations and full examples, see the topic pages linked throughout this reference.
 
 ## Core (`@claritylabs/cl-pipelines`)
 
@@ -18,7 +16,7 @@ function runPipeline<TState>(args: RunPipelineArgs<TState>): Promise<void>
 
 Seeds a pipeline run: writes `status: "running"`, persists the initial checkpoint, and calls `scheduler.scheduleAdvance(jobId, 0)`. Does **not** execute any phase directly. Safe to call from web request handlers and UI mutation actions.
 
-See [runPipeline and advancePhase](/cl-pipelines/phase-runner/overview).
+See [Pipeline lifecycle](/cl-pipelines/phase-runner/overview).
 
 #### advancePhase
 
@@ -44,7 +42,7 @@ function runAgent<TOOLS>(args: RunAgentArgs<TOOLS>): Promise<void>
 
 Convenience wrapper: calls `buildAgentPhase(opts)` and passes the result to `runPipeline`. Use when you want a pure multi-turn agent loop with no custom phases around it.
 
-See [Durable LLM Agent Loop](/cl-pipelines/agent/overview).
+See [Durable LLM agent loop](/cl-pipelines/agent/overview).
 
 #### createMemoryStorage
 
@@ -52,9 +50,8 @@ See [Durable LLM Agent Loop](/cl-pipelines/agent/overview).
 function createMemoryStorage<TState>(): MemoryStorage<TState>
 ```
 
-Returns an in-memory `StorageAdapter` with two additional test-only methods:
+Returns an in-memory `StorageAdapter` implementing all five storage methods plus one test-only inspection helper:
 - `_inspect(): Map<string, JobRecord<TState>>` — read all stored job records
-- Implements all five `StorageAdapter` methods in memory
 
 #### createMemoryScheduler
 
@@ -241,7 +238,7 @@ type RunAgentArgs<TOOLS> = {
   }): StorageAdapter<TState>
   ```
 
-  Creates a `StorageAdapter` backed by Convex mutations. Pass your five pipeline mutation references in the `mutations` map.
+  Creates a `StorageAdapter` backed by Convex queries and mutations. Pass your five storage function references in the `mutations` map.
 </ResponseField>
 
 <ResponseField name="createConvexSchedulerAdapter" type="function">
@@ -277,19 +274,19 @@ type RunAgentArgs<TOOLS> = {
 
   Sub-components: `StatusBanner.Root` (alias: `StatusBanner`), `StatusBanner.Indicator`, `StatusBanner.Title`, `StatusBanner.Description`, `StatusBanner.Actions`.
 
-  See [Components](/cl-pipelines/ui/components).
+  See [UI component reference](/cl-pipelines/ui/components).
 </ResponseField>
 
 <ResponseField name="ProgressLog" type="component">
   Renders a `<ul>` of `LogEntry` items. Supports `limit`, `latestOnly`, and `renderEntry` customization. Renders `null` when `entries` is empty or undefined.
 
-  See [Components](/cl-pipelines/ui/components).
+  See [UI component reference](/cl-pipelines/ui/components).
 </ResponseField>
 
 <ResponseField name="RetryButtons" type="component">
-  Renders resume and restart buttons. Calls `onRetry("resume")` or `onRetry("full")` on click. Fully customizable via `renderButton`.
+  Renders resume and restart buttons. Calls `onRetry("resume")` or `onRetry("full")` on click. Customize button markup via `renderButton`.
 
-  See [Components](/cl-pipelines/ui/components).
+  See [UI component reference](/cl-pipelines/ui/components).
 </ResponseField>
 
 ### Re-exported types

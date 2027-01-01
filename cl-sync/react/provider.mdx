@@ -1,10 +1,10 @@
 ---
-title: "SyncProvider: React Context for CL Sync"
+title: "SyncProvider"
 sidebarTitle: "Provider"
-description: "Wrap your app with SyncProvider to hydrate the store on mount, register mutations for outbox replay, and expose sync state to all hooks."
+description: "Wrap your React app with SyncProvider to hydrate the store on mount, register mutations for outbox replay, and expose sync state to hooks."
 ---
 
-`SyncProvider` is the bridge between your `SyncStore` instance and the React component tree. It calls `store.hydrate()` on mount, optionally flushes pending mutations after hydration, and makes the store available to all CL Sync hooks via React context.
+`SyncProvider` exposes a `SyncStore` instance to CL Sync hooks via React context, calls `store.hydrate()` on mount, and optionally flushes pending mutations after hydration.
 
 ## Basic setup
 
@@ -37,16 +37,16 @@ export function App() {
 </ParamField>
 
 <ParamField path="flushOnHydrate" type="boolean">
-  When `true`, `SyncProvider` calls `store.flushPendingMutations()` immediately after `store.hydrate()` resolves. Defaults to `false`. Use this when you want the simplest possible setup and your auth token is already available at mount time.
+  When `true`, `SyncProvider` calls `store.flushPendingMutations()` immediately after `store.hydrate()` resolves. Defaults to `false`. Enable this when authentication is already available at mount time.
 </ParamField>
 
 <ParamField path="children" type="ReactNode" required>
-  The component subtree that will have access to sync context.
+  Component subtree with access to sync context.
 </ParamField>
 
 ## Mounting behavior
 
-On mount, `SyncProvider` runs the following sequence:
+On mount, `SyncProvider` runs:
 
 1. Calls `store.registerMutations(mutations)` if `mutations` was provided.
 2. Calls `await store.hydrate()` to load IndexedDB and run any pending migrations. `hydrate()` sets `status.hydrated = true` and notifies all subscribers when it completes.
@@ -80,7 +80,7 @@ await store.flushPendingMutations();
 
 ## Scoping the provider to a user
 
-Create the store inside a component (or with `useMemo`) that re-creates it when the authenticated user changes. This ensures each user gets a fresh scope:
+Memoize the store with `useMemo` keyed on `userId` so switching users creates a new scoped store without recreating it on unrelated renders:
 
 ```tsx
 import { useMemo } from "react";

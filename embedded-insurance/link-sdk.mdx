@@ -1,10 +1,10 @@
 ---
-title: "Browser Link SDK"
-sidebarTitle: "Browser Link SDK"
+title: "Browser link SDK"
+sidebarTitle: "Browser link SDK"
 description: "Render a validated, unstyled Spot hosted application link in your frontend with https://app.spot.insure/embedded-insurance.js."
 ---
 
-Spot provides an optional, zero-dependency browser script for mounting the hosted intake link returned by your backend:
+An optional, zero-dependency browser script for mounting the hosted intake link returned by your backend:
 
 ```html
 <script src="https://app.spot.insure/embedded-insurance.js"></script>
@@ -13,15 +13,15 @@ Spot provides an optional, zero-dependency browser script for mounting the hoste
 The script exposes a frozen global object, `window.SpotInsurance`, with a single method: `SpotInsurance.mount(target, options)`.
 
 <Info>
-  Using the SDK is optional. You can also render your own `<a>` element with `href={sessionUrl}` and `referrerPolicy="no-referrer"`. The SDK adds strict URL validation so client code cannot accidentally mount arbitrary or untrusted URLs.
+  The SDK is optional. You can also render your own `<a>` element with `href={sessionUrl}` and `referrerPolicy="no-referrer"`. The SDK adds URL validation so client code cannot mount untrusted URLs.
 </Info>
 
-## What the SDK does and does not do
+## SDK behavior
 
-- **Validates `sessionUrl`**: Rejects any URL that is not a structurally valid Spot embedded session link before creating a DOM node.
-- **Renders an unstyled link**: Appends `<a class="spot-insurance-link">` to your mount container without replacing existing content or injecting stylesheets. Your own design system controls its appearance.
-- **Protects referrer and navigation context**: Sets `referrerPolicy="no-referrer"` and navigates in the same tab. There is no full intake iframe.
-- **Zero network or credential access**: Collects no form fields, calls no APIs, and never receives an API key.
+- **Validates `sessionUrl`**: Rejects any URL that is not a valid Spot embedded session link before creating a DOM node.
+- **Renders an unstyled link**: Appends `<a class="spot-insurance-link">` to your mount container without replacing existing content or injecting stylesheets.
+- **Protects referrer and navigation context**: Sets `referrerPolicy="no-referrer"` and navigates in the same tab without an iframe.
+- **Zero network or credential access**: Collects no form fields, makes no network requests, and never receives an API key.
 
 ## `SpotInsurance.mount(target, options)`
 
@@ -63,7 +63,7 @@ declare const SpotInsurance: Readonly<{
 
 `mount()` returns `{ element, destroy }`:
 
-- `element`: The created `HTMLAnchorElement` (already appended to `target` with class `spot-insurance-link` and `referrerPolicy = "no-referrer"`). Add your own CSS classes or attributes directly to `element`.
+- `element`: The created `HTMLAnchorElement` (already appended to `target` with class `spot-insurance-link` and `referrerPolicy = "no-referrer"`). Add CSS classes or attributes on `element`.
 - `destroy()`: Removes the mounted `<a>` element from the DOM (`element.remove()`). Call `destroy()` during component unmount or before remounting a refreshed `sessionUrl`.
 
 ## Usage examples
@@ -138,7 +138,7 @@ export function EmbeddedInsuranceLink({
 
 ## Styling `.spot-insurance-link`
 
-Because the SDK appends a plain `<a>` element with the `spot-insurance-link` class and zero inline styles, you can style it globally in CSS or attach utility classes on `mounted.element`:
+Style `.spot-insurance-link` globally in CSS or add utility classes on `mounted.element`:
 
 ```css
 .spot-insurance-link {
@@ -160,7 +160,7 @@ Because the SDK appends a plain `<a>` element with the `spot-insurance-link` cla
 
 ## URL validation rules
 
-Before creating the link, `SpotInsurance.mount()` parses `sessionUrl` with `new URL(value)` and enforces every rule below:
+`SpotInsurance.mount()` parses `sessionUrl` with `new URL(value)` and enforces these rules:
 
 | Check | Requirement |
 |---|---|

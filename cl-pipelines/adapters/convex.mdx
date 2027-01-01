@@ -1,10 +1,10 @@
 ---
-title: "Connecting CL Pipelines to Convex Storage and Scheduler"
+title: "Convex adapter"
 sidebarTitle: "Convex"
-description: "Step-by-step guide to connecting cl-pipelines to Convex using pipelineFields, createConvexStorageAdapter, and createConvexSchedulerAdapter."
+description: "Connect cl-pipelines to Convex using pipelineFields, createConvexStorageAdapter, and createConvexSchedulerAdapter."
 ---
 
-The `@claritylabs/cl-pipelines/convex` sub-path export ships pre-built adapters for Convex's storage and scheduler APIs. You define the five pipeline mutations in your Convex backend, then pass them to `createConvexStorageAdapter` — the adapters handle serialization, scheduling, and the `advancePhase` wiring automatically.
+`@claritylabs/cl-pipelines/convex` provides storage and scheduler adapters for Convex. Define the five storage functions (`getJob` query and four mutations) in your Convex backend and pass them to `createConvexStorageAdapter`.
 
 ## Installation
 
@@ -46,9 +46,9 @@ export default defineSchema({
 });
 ```
 
-### Implement the five pipeline mutations
+### Implement the five storage functions
 
-Create an internal mutation file (e.g. `convex/applications.ts`) with the five methods your `StorageAdapter` needs. Each mutation maps to one `StorageAdapter` method.
+Create an internal file (for example, `convex/applications.ts`) with one `internalQuery` (`getJob`) and four `internalMutation` handlers matching `StorageAdapter`:
 
 <CodeGroup>
 
@@ -273,7 +273,7 @@ createConvexStorageAdapter<TState>({
 </ParamField>
 
 <ParamField path="mutations" type="ConvexPipelineMutations" required>
-  A record mapping the five pipeline mutation names to their `internal.*` references. Import `ConvexPipelineMutations` type from `@claritylabs/cl-pipelines/convex` for type-safe wiring.
+  A record mapping the five storage function names to their `internal.*` references. Import `ConvexPipelineMutations` from `@claritylabs/cl-pipelines/convex` for type-safe wiring.
 </ParamField>
 
 ## createConvexSchedulerAdapter

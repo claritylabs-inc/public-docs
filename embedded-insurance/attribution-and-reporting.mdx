@@ -4,7 +4,7 @@ sidebarTitle: "Attribution & reporting"
 description: "How Spot handles applicant verification, coverage prefill, single-request session redemption, client privacy, and the immutable USD revenue-share ledger."
 ---
 
-Spot separates partner attribution and revenue-share accounting from client insurance records. This page documents the full lifecycle after a customer clicks a hosted `sessionUrl`.
+Spot separates partner attribution and revenue-share accounting from client insurance records.
 
 ## Session lifecycle and redemption
 
@@ -41,7 +41,7 @@ A session moves through three states:
 
 ## Immutable USD revenue-share ledger
 
-When an attributed application results in a filed, real client policy and Spot receives net commission, Spot records an immutable entry in the program's USD ledger.
+When an attributed application results in a filed client policy and Spot receives net commission, Spot records an immutable entry in the program's USD ledger.
 
 ### Accounting rules
 
@@ -77,7 +77,7 @@ When an attributed application results in a filed, real client policy and Spot r
 
 ## Inspecting activity in the Partner Portal
 
-Sign in to the [Partner Portal](https://embedded.spot.insure) as a member of your partner organization to inspect your program without writing custom reporting code:
+Sign in to the [Partner Portal](https://embedded.spot.insure) as a member of your partner organization to inspect program activity:
 
 - **Programs and offerings**: View each program's `slug`, active/paused `status`, configured `revenueShareBps`, and approved offerings with their `lineOfBusinessCodes`.
 - **API credentials**: View active and revoked keys by `label`, `keyPrefix`, `createdAt`, and `revokedAt`. Partner organization admins can create, rotate, and revoke keys (up to 50 active keys per program).

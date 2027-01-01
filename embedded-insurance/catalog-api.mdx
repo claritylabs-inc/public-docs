@@ -18,7 +18,7 @@ No authentication is required. You can call this endpoint from browser JavaScrip
 
 ## Access, CORS, and caching
 
-Every response from this endpoint — including errors and `OPTIONS` preflight responses — carries these headers:
+Every response, including errors and `OPTIONS` preflight responses, includes these headers:
 
 | Header | Value |
 |---|---|
@@ -62,10 +62,10 @@ Returns your active program identity and an array of active offerings. Paused of
   Active coverage offerings available for session creation. May be empty (`[]`) if the program is active with no active offerings.
   <Expandable title="offering properties" defaultOpen>
     <ResponseField name="id" type="string" required>
-      Unique Spot offering identifier. Can be passed as `offeringId` when creating a session.
+      Unique Spot offering identifier. Pass as `offeringId` when creating a session.
     </ResponseField>
     <ResponseField name="code" type="string" required>
-      Program-unique offering code matching `^[a-z0-9][a-z0-9-]{0,63}$`. Can be passed as `offeringCode` when creating a session.
+      Program-unique offering code matching `^[a-z0-9][a-z0-9-]{0,63}$`. Pass as `offeringCode` when creating a session.
     </ResponseField>
     <ResponseField name="title" type="string" required>
       Short offering title (up to 120 characters).

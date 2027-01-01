@@ -1,20 +1,20 @@
 ---
-title: "Pipeline Lifecycle: runPipeline and advancePhase Explained"
+title: "Pipeline lifecycle"
 sidebarTitle: "Pipelines"
-description: "Understand the full lifecycle of a pipeline run — from runPipeline seeding state to advancePhase executing each phase and writing checkpoints."
+description: "How runPipeline seeds state and advancePhase executes each phase and writes checkpoints."
 ---
 
-`runPipeline` and `advancePhase` are the two functions at the heart of the execution model. Understanding what each one does — and what it deliberately does *not* do — helps you reason about crash safety, retry behavior, and how to wire them into your scheduler.
+`runPipeline` seeds a job and enqueues execution; `advancePhase` executes one phase at a time from your scheduler.
 
 ## What runPipeline does
 
-`runPipeline` is intentionally thin. It does **not** execute any phase directly. When you call it, the library:
+`runPipeline` does **not** execute any phase directly. It:
 
 1. Resolves the starting phase (from `initialPhase`, the first element of `phases`, or the existing checkpoint's `nextPhase` if resuming)
 2. Writes `status: "running"` and the initial checkpoint to your `StorageAdapter`
 3. Calls `scheduler.scheduleAdvance(jobId, 0)` to enqueue the first phase execution
 
-This design means `runPipeline` is safe to call from a web request handler or UI action — it returns quickly and defers all execution to the scheduler.
+Because it defers execution to the scheduler, `runPipeline` is safe to call from serverless functions, HTTP handlers, or UI mutations without execution timeout risk.
 
 ## What advancePhase does
 
@@ -22,7 +22,7 @@ This design means `runPipeline` is safe to call from a web request handler or UI
 
 1. Reads the checkpoint via `storage.getJob(jobId)`
 2. Finds the matching `Phase` by `checkpoint.nextPhase`
-3. Calls `phase.run(ctx)` with a fully constructed `PhaseContext`
+3. Calls `phase.run(ctx)` with a `PhaseContext`
 4. Handles the result:
    - `kind: "next"` — writes new checkpoint + calls `scheduleAdvance(jobId, 0)` for the next phase
    - `kind: "done"` — calls `setCheckpoint(jobId, null)` + sets `status: "complete"`
@@ -59,7 +59,7 @@ type RunPipelineArgs<TState> = {
 </ParamField>
 
 <ParamField path="retryMode" type='"resume" | "full"'>
-  Controls how an existing checkpoint is handled. Defaults to `"resume"` when a checkpoint exists. See [Retry Modes](/cl-pipelines/phase-runner/retry-modes).
+  Controls how an existing checkpoint is handled. Defaults to `"resume"` when a checkpoint exists. See [Retry modes](/cl-pipelines/phase-runner/retry-modes).
 </ParamField>
 
 <ParamField path="initialState" type="TState" required>
@@ -71,8 +71,6 @@ type RunPipelineArgs<TState> = {
 </ParamField>
 
 ## Full example
-
-The following example runs a two-phase document processing pipeline end-to-end using the in-memory adapters:
 
 ```typescript
 import type { Phase } from "@claritylabs/cl-pipelines";
@@ -123,10 +121,6 @@ await runPipeline({
 
 await scheduler.drain();
 ```
-
-<Tip>
-  Because `runPipeline` only writes state and enqueues a scheduler event, you can call it safely from serverless functions, HTTP handlers, or UI mutations without worrying about execution timeouts.
-</Tip>
 
 ## Crash recovery
 

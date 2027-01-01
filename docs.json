@@ -1,34 +1,34 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "name": "Tools for Enlightenment developer docs",
-  "description": "Spot Embedded Insurance API, Spot Partner (Broker) API & MCP, and open-source TypeScript SDKs for local-first sync and durable workflow execution.",
+  "name": "Spot Developer Docs",
+  "description": "Developer documentation for Spot Embedded Insurance API, Spot Partner API & MCP, and open-source TypeScript SDKs.",
   "seo": {
     "metatags": {
-      "canonical": "https://toolsforenlightenment.org/docs",
+      "canonical": "https://spot.insure/docs",
       "og:type": "website",
-      "og:site_name": "Tools for Enlightenment developer docs",
-      "og:image": "https://toolsforenlightenment.org/docs/images/tools-for-enlightenment-og.png",
+      "og:site_name": "Spot Developer Docs",
+      "og:image": "https://spot.insure/docs/images/tools-for-enlightenment-og.png",
       "og:image:type": "image/png",
       "og:image:width": "1200",
       "og:image:height": "630",
-      "og:image:alt": "Tools for Enlightenment developer documentation",
+      "og:image:alt": "Spot Developer Docs",
       "twitter:card": "summary_large_image",
-      "twitter:image": "https://toolsforenlightenment.org/docs/images/tools-for-enlightenment-og.png",
+      "twitter:image": "https://spot.insure/docs/images/tools-for-enlightenment-og.png",
       "twitter:image:width": "1200",
       "twitter:image:height": "630",
-      "twitter:image:alt": "Tools for Enlightenment developer documentation"
+      "twitter:image:alt": "Spot Developer Docs"
     }
   },
   "theme": "luma",
   "colors": {
     "primary": "#000000",
     "light": "#FFFFFF",
-    "dark": "#737373"
+    "dark": "#000000"
   },
   "logo": {
-    "light": "https://toolsforenlightenment.org/brand/tools-for-enlightenment-lockup.svg",
-    "dark": "https://toolsforenlightenment.org/brand/tools-for-enlightenment-lockup-light.svg",
-    "href": "https://toolsforenlightenment.org"
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://spot.insure"
   },
   "favicon": "/logo/mark.svg",
   "appearance": {
@@ -36,10 +36,8 @@
   },
   "fonts": {
     "heading": {
-      "family": "Redaction",
-      "weight": 400,
-      "source": "/fonts/redaction/Redaction-Regular.woff2",
-      "format": "woff2"
+      "family": "Geist",
+      "weight": 500
     },
     "body": {
       "family": "Geist",
@@ -52,7 +50,7 @@
   "background": {
     "color": {
       "light": "#FFFFFF",
-      "dark": "#000000"
+      "dark": "#111315"
     }
   },
   "styling": {
@@ -72,10 +70,6 @@
       {
         "href": "https://spot.insure",
         "label": "Spot"
-      },
-      {
-        "href": "https://toolsforenlightenment.org",
-        "label": "Tools for Enlightenment"
       }
     ],
     "primary": {

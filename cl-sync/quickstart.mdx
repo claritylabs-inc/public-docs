@@ -1,10 +1,10 @@
 ---
-title: "Get Started with CL Sync in Your React App"
+title: "Get started with CL Sync"
 sidebarTitle: "Quickstart"
-description: "Install CL Sync, define a collection and mutation, create a store, and wire everything into React in five steps."
+description: "Install CL Sync, define a collection and mutation, create a store, and wire hooks into React."
 ---
 
-This guide walks you through building a working todo app with CL Sync. You'll define a typed collection, write an optimistic mutation, create a scoped store, and render reactive data with hooks — all in about five minutes.
+Build a todo app with a typed collection, an optimistic mutation, a scoped store, and React hooks.
 
 <Steps>
 
@@ -16,11 +16,11 @@ CL Sync has no required peer dependencies. Install the core package:
 npm install @claritylabs/cl-sync
 ```
 
-If you plan to use the React hooks, ensure you have `react >=18.0.0` already installed. For the Convex adapter, you need `convex >=1.30.0`.
+React hooks require `react >=18.0.0`. The Convex adapter requires `convex >=1.30.0`.
 
 ### Define a collection
 
-A collection describes a named set of records. `defineCollection` is a typed identity helper — it exists purely for type inference and returns the definition unchanged.
+A collection describes a named set of records. `defineCollection` returns the definition unchanged and infers its record and argument types.
 
 ```typescript
 import { defineCollection, type SyncRecord } from "@claritylabs/cl-sync";
@@ -79,7 +79,7 @@ export const createTodo = defineMutation<
 
 ### Create the store
 
-`createSyncStore` is the entry point for all sync state. Scope your store to the current user so that data never leaks across sessions.
+`createSyncStore` creates the store instance. Scope it to the current user so data stays isolated across sessions.
 
 ```typescript
 import { createSyncStore } from "@claritylabs/cl-sync";
@@ -150,19 +150,19 @@ The `?? []` fallback renders an empty list while data is unavailable. Hydration 
 
 </Steps>
 
-## What's next
+## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Core Concepts" icon="book" href="/cl-sync/concepts">
-    Dive deeper into scopes, the outbox, and optimistic updates.
+  <Card title="Core concepts" icon="book" href="/cl-sync/concepts">
+    Learn how scopes, the outbox, and optimistic updates work.
   </Card>
   <Card title="Collections" icon="table" href="/cl-sync/collections">
-    Learn about persistence, redaction, and derived cache keys.
+    Configure persistence, redaction, and derived cache keys.
   </Card>
   <Card title="Mutations" icon="pen" href="/cl-sync/mutations">
-    Explore the full mutation lifecycle, flush options, and rollback patterns.
+    Read the mutation lifecycle, flush options, and rollback patterns.
   </Card>
-  <Card title="Convex Adapter" icon="plug" href="/cl-sync/convex-adapter">
+  <Card title="Convex adapter" icon="plug" href="/cl-sync/convex-adapter">
     Replace the manual `flush` function with a Convex mutation reference.
   </Card>
 </CardGroup>

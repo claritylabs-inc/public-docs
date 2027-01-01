@@ -1,7 +1,7 @@
 ---
-title: "Requests and Firm API"
+title: "Requests and firm API"
 sidebarTitle: "Requests API"
-description: "Complete REST API reference for reading firm appetite, listing quote requests, downloading submission packets, exchanging messages, updating status, and uploading quote PDFs."
+description: "REST API reference for reading firm appetite, listing quote requests, downloading submission packets, exchanging messages, updating status, and uploading quote PDFs."
 ---
 
 The Spot Partner REST API exposes your brokerage's submissions, packet files, underwriting threads, quote uploads, and firm appetite under:
@@ -158,7 +158,7 @@ GET https://partner.spot.insure/api/partner/v1/requests
 - **Required scope**: `read`
 
 <ParamField query="status" type="string">
-  Optional outreach status filter. Accepted values: `observed`, `request_sent`, `can_handle` (alias: `working`), `cannot_handle` (alias: `declined`), `quote_received`, `quote_accepted`, `quote_rejected`.
+  Outreach status filter. Accepted values: `observed`, `request_sent`, `can_handle` (alias: `working`), `cannot_handle` (alias: `declined`), `quote_received`, `quote_accepted`, `quote_rejected`.
 </ParamField>
 
 <ParamField query="includeClosed" type="boolean" default={false}>
@@ -197,7 +197,7 @@ GET https://partner.spot.insure/api/partner/v1/requests
 
 ### Get full submission packet
 
-Fetches the complete submission packet for an `outreachId`, including structured markdown, quick-reference fields, released file metadata, filed proposals, payment handoff status, and message counts. Calling this endpoint records a packet view and sets `firstViewedAt` on first access.
+Fetches the submission packet for an `outreachId`, including Markdown, quick-reference fields, released file metadata, filed proposals, payment handoff status, and message counts. Calling this endpoint records a packet view and sets `firstViewedAt` on first access.
 
 ```http
 GET https://partner.spot.insure/api/partner/v1/requests/{outreachId}
@@ -265,7 +265,7 @@ GET https://partner.spot.insure/api/partner/v1/requests/{outreachId}
 </ResponseField>
 
 <ResponseField name="quickReference" type="object" required>
-  Key underwriting highlights structured for quick triage.
+  Underwriting summary fields for triage.
 </ResponseField>
 
 <ResponseField name="files" type="object[]" required>
@@ -437,7 +437,7 @@ POST https://partner.spot.insure/api/partner/v1/requests/{outreachId}/respond
 </ParamField>
 
 <ParamField body="reason" type="string">
-  Optional context (up to 1,000 characters), such as a decline rationale or missing underwriting items.
+  Context (up to 1,000 characters), such as a decline rationale or missing underwriting items.
 </ParamField>
 
 <Note>
@@ -460,7 +460,7 @@ POST https://partner.spot.insure/api/partner/v1/requests/{outreachId}/respond
 
 ### Submit a quote PDF
 
-Files a quote PDF directly onto an open `outreachId` and optionally posts an accompanying message note. Accepts either `multipart/form-data` or `application/json`.
+Uploads a quote PDF to an open `outreachId` with an optional message note. Accepts either `multipart/form-data` or `application/json`.
 
 ```http
 POST https://partner.spot.insure/api/partner/v1/requests/{outreachId}/quotes
@@ -477,7 +477,7 @@ POST https://partner.spot.insure/api/partner/v1/requests/{outreachId}/quotes
       Quote PDF file (`application/pdf` or `application/octet-stream` with `%PDF-` header, max 20 MB).
     </ParamField>
     <ParamField body="note" type="string">
-      Optional plain-text note posted alongside the quote (max 5,000 characters).
+      Plain-text note posted alongside the quote (max 5,000 characters).
     </ParamField>
 
     <CodeGroup>
@@ -522,7 +522,7 @@ POST https://partner.spot.insure/api/partner/v1/requests/{outreachId}/quotes
       Standard base64-encoded PDF bytes (an optional `data:application/pdf;base64,` prefix is accepted). Max 20 MB decoded; max 28 MiB JSON request body.
     </ParamField>
     <ParamField body="note" type="string">
-      Optional plain-text note posted alongside the quote (max 5,000 characters).
+      Plain-text note posted alongside the quote (max 5,000 characters).
     </ParamField>
 
     <CodeGroup>
@@ -599,7 +599,7 @@ All errors return a fixed JSON envelope without backend stack traces:
 | `403` | `terms_required` | Brokerage has not accepted Spot's current broker terms. Includes `error.termsUrl`. | Accept broker terms at `https://partner.spot.insure/broker-terms` and retry. |
 | `404` | `not_found` | `outreachId`, `fileItemId`, or `webhookId` does not exist, belongs to another firm, or file is not released (`downloadable: false`). | Verify the resource ID belongs to your brokerage and is active. |
 | `404` / `502` | `file_unavailable` | Upstream file stream failed during `?download=1`. | Re-request the file URL and retry. |
-| `405` | `method_not_allowed` | `OPTIONS` preflight sent to an authenticated endpoint. | Call the Partner API from your server, not directly from a browser. |
+| `405` | `method_not_allowed` | `OPTIONS` preflight sent to an authenticated endpoint. | Call the Partner API from your server, not from a browser. |
 | `409` | `closed` | Quote request is completed or cancelled. | Do not send messages, status changes, file downloads, or quotes for closed requests. |
 | `409` | `conflict` | Status response attempted after a quote was already filed or decided. | Inspect `GET /requests/{outreachId}` for current status. |
 | `413` | `body_too_large` | JSON body exceeds 64 KB (or 28 MiB for base64 quote upload), or quote PDF exceeds 20 MB. | Reduce payload size or compress the quote PDF to 20 MB or smaller. |

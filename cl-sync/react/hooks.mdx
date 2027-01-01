@@ -1,10 +1,10 @@
 ---
-title: "React Hooks for Local-First Sync"
+title: "React hooks"
 sidebarTitle: "Hooks"
-description: "Use CL Sync's React hooks to reactively read collections, records, and sync status, and to dispatch durable optimistic mutations from any component."
+description: "Read collections, records, and sync status, and dispatch durable optimistic mutations from React components."
 ---
 
-CL Sync provides a set of React hooks that subscribe to store changes and keep your components in sync with local-first data. All hooks must be used inside a `SyncProvider`. They re-render automatically whenever the relevant slice of store state changes.
+All CL Sync hooks must be used inside a `SyncProvider`. Each hook subscribes to its slice of store state and re-renders when that slice changes.
 
 ## `useSyncStatus()`
 
@@ -132,11 +132,9 @@ function TodoList({ serverTodos }: { serverTodos?: Todo[] }) {
 }
 ```
 
-A supplied server value takes precedence. The hook uses local data after hydration only when no server value is supplied.
-
 ## `useSyncStore()`
 
-Returns the raw `SyncStore` instance from context. Use this for advanced patterns that need direct store access outside the higher-level hooks.
+Returns the raw `SyncStore` instance from context. Use it when you need direct store access outside the other hooks.
 
 ```tsx
 import { useSyncStore } from "@claritylabs/cl-sync/react";

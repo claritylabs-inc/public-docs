@@ -27,14 +27,14 @@ Send the key in the `Authorization` header using the `Bearer` scheme:
 Authorization: Bearer ei_0123456789abcdef...
 ```
 
-When a key is created, Spot returns the full secret once and persists only a cryptographic hash (`keyHash`) and an 11-character display prefix (`keyPrefix`, consisting of `ei_` plus the first 8 hex characters) for identification in the [Partner Portal](https://embedded.spot.insure).
+When a key is created, Spot returns the full secret once and stores only a cryptographic hash (`keyHash`) and an 11-character display prefix (`keyPrefix`, consisting of `ei_` plus the first 8 hex characters) for identification in the [Partner Portal](https://embedded.spot.insure).
 
 ### Creating, rotating, and revoking keys
 
 Partner organization administrators manage program credentials in the [Partner Portal](https://embedded.spot.insure) (up to 50 active keys per program):
 
-- **Create**: Issue a new key with a descriptive label (1–80 characters, for example `prod-backend-2026-q4`). Store the returned value immediately in your server secret manager.
-- **Rotate with zero downtime**: Issue a second key for the same program, deploy it to your backend, verify session creation succeeds, and then revoke the old key. Multiple active keys can coexist for the same program during rollout.
+- **Create**: Issue a new key with a label (1–80 characters, for example `prod-backend-2026-q4`). Store the returned value immediately in your server secret manager.
+- **Rotate with zero downtime**: Issue a second key for the same program, deploy it to your backend, verify session creation succeeds, then revoke the old key. Multiple active keys can coexist for the same program during rollout.
 - **Revoke**: Revoking a key takes effect immediately. Subsequent requests using a revoked key receive `401 Unauthorized`.
 
 <Info>
@@ -47,9 +47,7 @@ Partner organization administrators manage program credentials in the [Partner P
   Never expose an `ei_...` API key in browser JavaScript, frontend environment variables (such as `NEXT_PUBLIC_*` or `VITE_*`), mobile app binaries, URL query strings, or iframes.
 </Warning>
 
-Follow these rules in production:
-
-- **Server-to-server only**: Call `POST /api/embedded/v1/sessions` exclusively from your authenticated backend after verifying which customer in your own app is making the request.
+- **Server-to-server only**: Call `POST /api/embedded/v1/sessions` exclusively from your authenticated backend after verifying which customer in your app is making the request.
 - **No browser CORS on `/sessions`**: The sessions endpoint returns no `Access-Control-Allow-Origin` header, and `OPTIONS /api/embedded/v1/sessions` returns `405 Method Not Allowed`.
 - **No caching**: All API responses include `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
 - **Protect session URLs**: Treat the returned `sessionUrl` as a short-lived bearer capability for that single customer. Pass it only to the authenticated customer's browser and exclude it from server logs, error trackers, and third-party analytics.
@@ -66,10 +64,10 @@ Every `POST /api/embedded/v1/sessions` request requires an `Idempotency-Key` hea
 ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$
 ```
 
-- Length: 1–128 ASCII characters
-- Must start with an ASCII letter or digit
+- 1–128 ASCII characters
+- Starts with an ASCII letter or digit
 - Remaining characters may be letters, digits, `.`, `_`, `:`, or `-`
-- Use opaque identifiers (for example, a UUID or a scoped request ID like `cust-482:gl:req-0194`) rather than personal information
+- Must be an opaque identifier (such as a UUID or scoped request ID like `cust-482:gl:req-0194`), never personal information
 
 ### Scoping and retry semantics
 
